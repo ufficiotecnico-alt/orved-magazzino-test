@@ -39,7 +39,7 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 </style>
 </head>
 <body><main class="app">
-<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.26</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
+<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.26b</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
 <div id="sessionMsg" class="notice" role="status" aria-live="polite">Verifica sessione…</div>
 <section class="card login" id="login" hidden>
 <h1>Accesso tecnico</h1><p class="sub">Usa la stessa email autorizzata per gli interventi.</p>
@@ -101,7 +101,7 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 (function(){
 "use strict";
 const API="https://script.google.com/macros/s/AKfycbxbhtVD0Bi8uHI7C4eoRO7CmANSpZGn37SRqEoikje8ChO-fbZfEo7KVZ45p4NM6vAi/exec";
-const MAG_API="https://script.google.com/macros/s/AKfycbwE-qm3w2ruIPPSzxmDl1UcA4sA7GcXTnk452Zw3-tryWE8eFQC63MQ_JYcsQ9K4-WY9g/exec";
+const MAG_API="https://script.google.com/macros/s/AKfycbzi-jbdc2zLqE00b1cFi0Kz6x9HMeUhHcjjDCupsDmE4lZ6VOrPQfiP5BTYD8rSO5FxXg/exec";
 const KEY="ORVED_AUTH_BRIDGE_TEST_V1", PAGE_SIZE=8, $=id=>document.getElementById(id);
 let token="", data=null, locMap=new Map(), page=0, seq=0, busy=false, authenticated=false, screen="login", storageOK=true, authBusy=false, lastCheck=0, authSerial=0, retryAt=0;
 const tokenValid=t=>typeof t==="string"&&/^[a-f0-9]{64}\.[a-f0-9]{64}$/.test(t);
