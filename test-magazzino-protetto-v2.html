@@ -37,10 +37,12 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 .tx-card{margin-top:12px;padding:16px}.tx-control{margin:0 0 12px}.tx-results{display:grid;gap:6px;margin-top:8px}.tx-result{text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:10px 12px}.tx-result strong{display:block}.tx-result small{color:var(--muted);font-weight:normal}.tx-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.tx-summary>div{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:12px;min-width:0;overflow-wrap:anywhere}.tx-summary b{display:block;font-size:22px}.tx-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.tx-actions button{flex:1}.tx-selected{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}.pending-box{border-color:#e8c89c}.tx-results:empty{display:none}
 @media(max-width:480px){.tx-grid{grid-template-columns:1fr}.tx-card{padding:12px}.tx-result{font-size:14px}.tx-summary>div{padding:9px}.tx-summary b{font-size:19px}}
 .history-title{background:var(--green)}.hist-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}.hist-kind{font-size:12px;font-weight:bold;background:#e8eef3;color:var(--navy);padding:4px 8px;border-radius:5px}.hist-kind.consumo{background:#fff0dd;color:#77500e}.hist-kind.trasferimento{background:#e5f1e8;color:#28583b}.hist-route{font-weight:bold;font-size:14px;margin-top:8px;overflow-wrap:anywhere}.hist-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}.hist-meta span{max-width:100%;overflow-wrap:anywhere}.history-filters{padding:14px}.hist-date{font-size:13px;color:var(--muted)}
+.review-title{background:#946529}.review-filters{padding:14px;grid-template-columns:2fr 1fr}.review-machine{font-size:14px;color:var(--ink);margin-top:8px;overflow-wrap:anywhere}.review-note{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}.review-detail{margin-top:6px;overflow-wrap:anywhere}
+@media(max-width:640px){.review-filters{grid-template-columns:1fr}}
 </style>
 </head>
 <body><main class="app">
-<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.27a</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
+<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.28</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
 <div id="sessionMsg" class="notice" role="status" aria-live="polite">Verifica sessione…</div>
 <section class="card login" id="login" hidden>
 <h1>Accesso tecnico</h1><p class="sub">Usa la stessa email autorizzata per gli interventi.</p>
@@ -56,7 +58,7 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 <button class="tile navy" id="openStock" type="button"><div class="glyph" aria-hidden="true">▤</div><strong>Consulta giacenze</strong><span>Ricerca e disponibilità per ubicazione</span></button>
 <button class="tile red" id="openTransfer" type="button"><div class="glyph" aria-hidden="true">⇄</div><strong>Trasferisci ricambi</strong><span>Da un’ubicazione a un’altra</span></button>
 <button class="tile green" id="openHistory" type="button"><div class="glyph" aria-hidden="true">◷</div><strong>Storico movimenti</strong><span>Trasferimenti e ricambi utilizzati</span></button>
-<button class="tile amber" disabled type="button"><div class="glyph" aria-hidden="true">☷</div><strong>Ricambi da valutare</strong><span>In preparazione</span></button>
+<button class="tile amber" id="openReview" type="button"><div class="glyph" aria-hidden="true">☷</div><strong>Ricambi da valutare</strong><span>Ricambi segnalati nei rapportini</span></button>
 </div></section>
 <section id="stock" hidden>
 <div class="toolbar"><button id="back" type="button">‹ Magazzino</button><button id="refresh" type="button">Aggiorna giacenze</button></div>
@@ -112,6 +114,21 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 <div id="histList" class="results-list"></div>
 <div id="histPaging" class="paging" hidden><button type="button" id="histPrev">‹ Indietro</button><span class="sub" id="histPage"></span><button type="button" id="histNext">Avanti ›</button></div>
 </div>
+</section>
+<section id="review" hidden>
+<div class="toolbar"><button id="reviewBack" type="button">‹ Magazzino</button><button id="reviewRefresh" type="button">Aggiorna elenco</button></div>
+<div class="section-title review-title"><div><h1>Ricambi da valutare</h1><div class="sub">Segnalazioni dei tecnici · sola lettura</div></div><div class="sub" id="reviewLast"></div></div>
+<div id="reviewMsg" class="notice" role="status" aria-live="polite" hidden></div>
+<div id="reviewData" hidden>
+<div id="reviewAlerts" class="notice warning" role="status" hidden></div>
+<div class="card filters review-filters" id="reviewFilters" hidden>
+<div class="search"><label for="reviewQuery">Cerca segnalazione</label><input id="reviewQuery" type="search" autocomplete="off" placeholder="Ricambio, cliente, matricola, intervento"></div>
+<div><label for="reviewBrand">Marca</label><select id="reviewBrand"></select></div>
+</div>
+<div class="results-heading"><h2>Segnalazioni</h2><span class="sub" id="reviewCount" aria-live="polite"></span></div>
+<div id="reviewList" class="results-list"></div>
+<div id="reviewPaging" class="paging" hidden><button type="button" id="reviewPrev">‹ Indietro</button><span class="sub" id="reviewPage"></span><button type="button" id="reviewNext">Avanti ›</button></div>
+</div>
 </section></main>
 <script>
 (function(){
@@ -137,11 +154,11 @@ function deny(r){return r&&r.ok===false&&typeof r.errore==="string"&&r.errore.in
 function clearStock(){
  data=null;locMap=new Map();page=0;show("stockData",false);$("list").textContent="";$("last").textContent="";$("alerts").textContent="";$("q").value="";$("brand").textContent="";$("location").textContent="";$("positive").checked=false;
 }
-function login(reason){seq++;authSerial++;authBusy=false;authenticated=false;token="";busy=false;screen="login";clearStock();clearTransfer();clearHistory();show("account",false);show("home",false);show("stock",false);show("transfer",false);show("history",false);show("login",true);$("who").textContent="";$("otp").value="";$("send").disabled=$("verify").disabled=!storageOK;msg("sessionMsg",reason||(!storageOK?"Memoria di sessione non disponibile. Apri la sezione nello stesso browser dell’App.":""),reason||!storageOK?"error":"");}
-function home(r){authenticated=true;lastCheck=Date.now();retryAt=0;screen="home";show("login",false);show("account",true);show("home",true);show("stock",false);show("transfer",false);show("history",false);$("who").textContent=[r.nome,r.ruolo].filter(Boolean).join(" · ");msg("sessionMsg","");}
+function login(reason){seq++;authSerial++;authBusy=false;authenticated=false;token="";busy=false;screen="login";clearStock();clearTransfer();clearHistory();clearReview();show("account",false);show("home",false);show("stock",false);show("transfer",false);show("history",false);show("review",false);show("login",true);$("who").textContent="";$("otp").value="";$("send").disabled=$("verify").disabled=!storageOK;msg("sessionMsg",reason||(!storageOK?"Memoria di sessione non disponibile. Apri la sezione nello stesso browser dell’App.":""),reason||!storageOK?"error":"");}
+function home(r){authenticated=true;lastCheck=Date.now();retryAt=0;screen="home";show("login",false);show("account",true);show("home",true);show("stock",false);show("transfer",false);show("history",false);show("review",false);$("who").textContent=[r.nome,r.ruolo].filter(Boolean).join(" · ");msg("sessionMsg","");}
 function sessionMatches(t){const s=readSession();return !!s&&s.token===t;}
 async function adoptSession(existing){
- const t=existing.token,req=++authSerial;retryAt=Date.now()+15000;authBusy=true;seq++;authenticated=false;clearStock();clearTransfer();clearHistory();show("stock",false);show("transfer",false);show("history",false);show("home",false);show("account",false);show("login",false);msg("sessionMsg","Verifica della sessione…");token=t;
+ const t=existing.token,req=++authSerial;retryAt=Date.now()+15000;authBusy=true;seq++;authenticated=false;clearStock();clearTransfer();clearHistory();clearReview();show("stock",false);show("transfer",false);show("history",false);show("review",false);show("home",false);show("account",false);show("login",false);msg("sessionMsg","Verifica della sessione…");token=t;
  try{const r=await call("verificasessione",{token:t});if(req!==authSerial||!sessionMatches(t))return;
    if(!r.ok){clearMatching(t);login("Sessione non valida o scaduta. Effettua nuovamente l’accesso.");return;}home(r);
  }catch(_){if(req===authSerial)login("Verifica della sessione non riuscita. Attendi e riprova.");}finally{if(req===authSerial)authBusy=false;}
@@ -384,6 +401,64 @@ $("histBack").onclick=()=>{seq++;busy=false;clearHistory();screen="home";show("h
 $("histQuery").oninput=()=>{clearTimeout(histTimer);histTimer=setTimeout(()=>{histPage=0;renderHistory();},100);};
 for(const id of ["histType","histLoc"])$(id).onchange=()=>{histPage=0;renderHistory();};
 $("histPrev").onclick=()=>{histPage--;renderHistory();};$("histNext").onclick=()=>{histPage++;renderHistory();};
+let reviewData=null,reviewPage=0,reviewTimer;
+function clearReview(reset=true){
+ clearTimeout(reviewTimer);reviewData=null;reviewPage=0;show("reviewData",false);show("reviewFilters",false);show("reviewPaging",false);
+ for(const id of ["reviewList","reviewLast","reviewCount","reviewPage"])$(id).textContent="";
+ msg("reviewAlerts","");msg("reviewMsg","");$("reviewRefresh").disabled=false;
+ if(reset){$("reviewQuery").value="";$("reviewBrand").textContent="";}
+}
+function verifyReview(r){
+ if(!r.ok||r.ambiente!=="TEST"||r.versione!=="1.28"||!Number.isFinite(r.aggiornato)||![r.rapportini,r.autorizzati,r.storiciEsclusi].every(x=>Number.isSafeInteger(x)&&x>=0)||!Array.isArray(r.ricambi)||r.ricambi.length>5000||!Array.isArray(r.anomalie)||r.rapportini!==r.autorizzati+r.storiciEsclusi+r.anomalie.length)throw Error("Elenco non valido");
+ const keys=["id","invio","intervento","data","cliente","tecnico","macchina","matricola","marca","codice","descrizione","unita","note","invioUtc"],ids=new Set();
+ for(const p of r.ricambi){
+   if(!p||keys.some(k=>typeof p[k]!=="string")||!p.id||ids.has(p.id)||!p.descrizione||!p.unita||!Number.isFinite(p.quantita)||p.quantita<=0||!/^\d{4}-\d{2}-\d{2}$/.test(p.data)||!Number.isFinite(Date.parse(p.invioUtc)))throw Error("Segnalazione non valida");
+   ids.add(p.id);
+ }
+ for(const a of r.anomalie)if(!a||!Number.isSafeInteger(a.riga)||typeof a.motivo!=="string")throw Error("Anomalie non valide");
+ return r;
+}
+function reviewDate(d){return d.split("-").reverse().join("/");}
+function renderReview(){
+ if(!reviewData||screen!=="review"||!current())return;
+ const query=norm($("reviewQuery").value).split(/\s+/).filter(Boolean),brand=$("reviewBrand").value;
+ const matches=reviewData.ricambi.filter(p=>(!brand||p.marca===brand)&&query.every(w=>norm([p.marca,p.codice,p.descrizione,p.cliente,p.macchina,p.matricola,p.intervento,p.tecnico,p.note].join(" ")).includes(w)));
+ const pages=Math.max(1,Math.ceil(matches.length/PAGE_SIZE));reviewPage=Math.max(0,Math.min(reviewPage,pages-1));
+ $("reviewCount").textContent=matches.length+" di "+reviewData.ricambi.length;$("reviewList").textContent="";
+ if(!matches.length)$("reviewList").appendChild(create("div","empty",reviewData.ricambi.length?"Nessuna segnalazione con questi filtri.":"Nessun ricambio da valutare. Le segnalazioni compaiono dopo l’importazione dei rapportini autorizzati."));
+ for(const p of matches.slice(reviewPage*PAGE_SIZE,(reviewPage+1)*PAGE_SIZE)){
+   const card=create("article","result"),head=create("div","hist-top"),top=create("div","result-top"),left=create("div"),right=create("div","qty");
+   head.appendChild(create("span","hist-kind consumo",p.intervento));head.appendChild(create("span","hist-date",reviewDate(p.data)));card.appendChild(head);
+   left.appendChild(create("div","part-desc",[p.marca,p.descrizione].filter(Boolean).join(" — ")));left.appendChild(create("div","part-code",p.codice||"Codice non indicato"));
+   right.appendChild(create("strong","",number(p.quantita)));right.appendChild(create("small","",p.unita));top.appendChild(left);top.appendChild(right);card.appendChild(top);
+   card.appendChild(create("div","review-machine",p.cliente));
+   card.appendChild(create("div","sub review-detail",p.macchina+(p.matricola?" · Matricola "+p.matricola:"")));
+   if(p.note)card.appendChild(create("div","sub review-note","Nota tecnico: "+p.note));
+   card.appendChild(create("div","sub review-detail","Tecnico: "+p.tecnico));
+   $("reviewList").appendChild(card);
+ }
+ show("reviewPaging",pages>1);$("reviewPage").textContent=(reviewPage+1)+" / "+pages;$("reviewPrev").disabled=reviewPage===0;$("reviewNext").disabled=reviewPage===pages-1;
+}
+async function loadReview(){
+ if(!current()||busy||txBusy)return;const keepBrand=$("reviewBrand").value;
+ clearReview(false);screen="review";show("home",false);show("stock",false);show("transfer",false);show("history",false);show("review",true);busy=true;const t=token,req=++seq;$("reviewRefresh").disabled=true;msg("reviewMsg","Caricamento delle segnalazioni…");
+ try{
+ const r=await call("ricambidavalutaremagazzinotest",{token:t},MAG_API,45000);if(req!==seq||!sessionMatches(t)||screen!=="review")return;
+ if(deny(r)||r.stato==="ACCESSO_NEGATO"){clearMatching(t);login("Sessione terminata. Accedi nuovamente.");return;}
+ reviewData=verifyReview(r);reviewData.ricambi.sort((a,b)=>Date.parse(b.invioUtc)-Date.parse(a.invioUtc)||b.id.localeCompare(a.id));
+ const brands=Array.from(new Set(r.ricambi.map(p=>p.marca).filter(Boolean))).sort((a,b)=>a.localeCompare(b,"it"));
+ fillSelect("reviewBrand",brands.map(x=>[x,x]),"Tutte le marche",keepBrand);
+ const a=r.anomalie;msg("reviewAlerts",a.length?a.length+" rapportini da verificare, esclusi dall’elenco. "+a.slice(0,5).map(x=>"Riga "+x.riga+": "+x.motivo).join(" ")+(a.length>5?" Altri nel registro.":""):"","warning");
+ $("reviewLast").textContent="Aggiornato "+new Date(r.aggiornato).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Rome"});
+ lastCheck=Date.now();msg("reviewMsg","");show("reviewData",true);show("reviewFilters",r.ricambi.length>0);renderReview();
+ }catch(_){if(req===seq&&screen==="review"){clearReview(false);msg("reviewMsg","Impossibile leggere le segnalazioni TEST. Verifica il deployment V1.28 e riprova.","error");}}
+ finally{if(req===seq){busy=false;$("reviewRefresh").disabled=false;}}
+}
+$("openReview").onclick=loadReview;$("reviewRefresh").onclick=loadReview;
+$("reviewBack").onclick=()=>{seq++;busy=false;clearReview();screen="home";show("review",false);show("home",true);};
+$("reviewQuery").oninput=()=>{clearTimeout(reviewTimer);reviewTimer=setTimeout(()=>{reviewPage=0;renderReview();},100);};
+$("reviewBrand").onchange=()=>{reviewPage=0;renderReview();};
+$("reviewPrev").onclick=()=>{reviewPage--;renderReview();};$("reviewNext").onclick=()=>{reviewPage++;renderReview();};
 window.addEventListener("storage",e=>{if(e.key===KEY||e.key===null)sync();else if(screen==="transfer"&&txUid&&e.key===txStoreKey()&&!txBusy)loadTransfer();});window.addEventListener("focus",sync);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();});
 setInterval(()=>{if(!document.hidden)sync();},1000);
 try{sessionStorage.setItem(KEY+":probe","1");sessionStorage.removeItem(KEY+":probe");}catch(_){storageOK=false;}
