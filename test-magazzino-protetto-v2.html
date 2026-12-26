@@ -40,7 +40,7 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 </style>
 </head>
 <body><main class="app">
-<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.27</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
+<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.27a</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
 <div id="sessionMsg" class="notice" role="status" aria-live="polite">Verifica sessione…</div>
 <section class="card login" id="login" hidden>
 <h1>Accesso tecnico</h1><p class="sub">Usa la stessa email autorizzata per gli interventi.</p>
@@ -333,7 +333,7 @@ function clearHistory(reset=true){
  msg("histAlerts","");msg("histMsg","");$("histRefresh").disabled=false;
  if(reset){$("histQuery").value="";$("histType").textContent="";$("histLoc").textContent="";}
 }
-function histLabel(t){return ({TRASFERIMENTO:"Trasferimento",CONSUMO_INTERVENTO:"Consumo per intervento",CARICO:"Carico",SCARICO:"Scarico",CARICO_INIZIALE:"Carico iniziale",RETTIFICA:"Rettifica",INVENTARIO:"Inventario"})[t]||t.replace(/_/g," ");}
+function histLabel(t){return ({TRASFERIMENTO:"Trasferimento",CONSUMO_INTERVENTO:"Consumo per intervento",VENDITA:"Vendita",CARICO:"Carico",SCARICO:"Scarico",CARICO_INIZIALE:"Carico iniziale",RETTIFICA:"Rettifica",INVENTARIO:"Inventario"})[t]||t.replace(/_/g," ");}
 function verifyHistory(r){
  if(!r.ok||r.ambiente!=="TEST"||r.versione!=="1.27"||r.fuso!=="Europe/Rome"||!Number.isFinite(r.aggiornato)||!Number.isSafeInteger(r.totaleRegistro)||!Array.isArray(r.movimenti)||!Array.isArray(r.anomalie)||r.totaleRegistro!==r.movimenti.length+r.anomalie.length)throw Error("Storico non valido");
  const keys=["id","tipo","codice","marca","descrizione","unita","origine","destinazione","riferimento","operatore","dataOra","giorno"],ids=new Set();
@@ -370,7 +370,7 @@ async function loadHistory(){
  const r=await call("storicomovimentimagazzinotest",{token:t},MAG_API,45000);if(req!==seq||!sessionMatches(t)||screen!=="history")return;
  if(deny(r)||r.stato==="ACCESSO_NEGATO"){clearMatching(t);login("Sessione terminata. Accedi nuovamente.");return;}
  histData=verifyHistory(r);histData.movimenti.sort((a,b)=>b.istante-a.istante||b.riga-a.riga);
- const types=Array.from(new Set(r.movimenti.map(m=>m.tipo))).sort((a,b)=>histLabel(a).localeCompare(histLabel(b),"it"));
+ const types=Array.from(new Set(["VENDITA",...r.movimenti.map(m=>m.tipo)])).sort((a,b)=>histLabel(a).localeCompare(histLabel(b),"it"));
  const locs=Array.from(new Set(r.movimenti.reduce((out,m)=>{if(m.origine)out.push(m.origine);if(m.destinazione)out.push(m.destinazione);return out;},[]))).sort((a,b)=>a.localeCompare(b,"it"));
  fillSelect("histType",types.map(x=>[x,histLabel(x)]),"Tutti i tipi",keepType);fillSelect("histLoc",locs.map(x=>[x,x]),"Tutte le ubicazioni",keepLoc);
  const a=r.anomalie;msg("histAlerts",a.length?(a.length===1?"1 riga storica da verificare, esclusa dai risultati.":a.length+" righe storiche da verificare, escluse dai risultati.")+" "+a.slice(0,5).map(x=>"Riga "+x.riga+": "+x.motivo).join(" ")+(a.length>5?" Altre righe da verificare nel registro.":""):"","warning");
