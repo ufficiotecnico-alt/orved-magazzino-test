@@ -36,10 +36,11 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 .transfer-title{background:var(--red)}.tx-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tx-grid label,.tx-card label{display:block;font-weight:bold;font-size:14px;margin-bottom:5px}
 .tx-card{margin-top:12px;padding:16px}.tx-control{margin:0 0 12px}.tx-results{display:grid;gap:6px;margin-top:8px}.tx-result{text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:10px 12px}.tx-result strong{display:block}.tx-result small{color:var(--muted);font-weight:normal}.tx-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.tx-summary>div{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:12px;min-width:0;overflow-wrap:anywhere}.tx-summary b{display:block;font-size:22px}.tx-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.tx-actions button{flex:1}.tx-selected{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}.pending-box{border-color:#e8c89c}.tx-results:empty{display:none}
 @media(max-width:480px){.tx-grid{grid-template-columns:1fr}.tx-card{padding:12px}.tx-result{font-size:14px}.tx-summary>div{padding:9px}.tx-summary b{font-size:19px}}
+.history-title{background:var(--green)}.hist-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}.hist-kind{font-size:12px;font-weight:bold;background:#e8eef3;color:var(--navy);padding:4px 8px;border-radius:5px}.hist-kind.consumo{background:#fff0dd;color:#77500e}.hist-kind.trasferimento{background:#e5f1e8;color:#28583b}.hist-route{font-weight:bold;font-size:14px;margin-top:8px;overflow-wrap:anywhere}.hist-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}.hist-meta span{max-width:100%;overflow-wrap:anywhere}.history-filters{padding:14px}.hist-date{font-size:13px;color:var(--muted)}
 </style>
 </head>
 <body><main class="app">
-<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.26c</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
+<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.27</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
 <div id="sessionMsg" class="notice" role="status" aria-live="polite">Verifica sessione…</div>
 <section class="card login" id="login" hidden>
 <h1>Accesso tecnico</h1><p class="sub">Usa la stessa email autorizzata per gli interventi.</p>
@@ -54,7 +55,7 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 <div class="tiles">
 <button class="tile navy" id="openStock" type="button"><div class="glyph" aria-hidden="true">▤</div><strong>Consulta giacenze</strong><span>Ricerca e disponibilità per ubicazione</span></button>
 <button class="tile red" id="openTransfer" type="button"><div class="glyph" aria-hidden="true">⇄</div><strong>Trasferisci ricambi</strong><span>Da un’ubicazione a un’altra</span></button>
-<button class="tile green" disabled type="button"><div class="glyph" aria-hidden="true">◷</div><strong>Storico movimenti</strong><span>In preparazione</span></button>
+<button class="tile green" id="openHistory" type="button"><div class="glyph" aria-hidden="true">◷</div><strong>Storico movimenti</strong><span>Trasferimenti e ricambi utilizzati</span></button>
 <button class="tile amber" disabled type="button"><div class="glyph" aria-hidden="true">☷</div><strong>Ricambi da valutare</strong><span>In preparazione</span></button>
 </div></section>
 <section id="stock" hidden>
@@ -95,6 +96,22 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 <div id="txValidation" class="notice warning" role="status" hidden></div>
 <div id="txConfirmBox" class="notice warning" hidden><strong>Confermi la movimentazione?</strong><p id="txConfirmText"></p><div class="tx-actions"><button id="txCancel" type="button">Annulla</button><button id="txCommit" class="primary" type="button">Conferma trasferimento</button></div></div>
 </div>
+</section>
+<section id="history" hidden>
+<div class="toolbar"><button id="histBack" type="button">‹ Magazzino</button><button id="histRefresh" type="button">Aggiorna storico</button></div>
+<div class="section-title history-title"><div><h1>Storico movimenti</h1><div class="sub">Sola lettura · orario italiano</div></div><div class="sub" id="histLast"></div></div>
+<div id="histMsg" class="notice" role="status" aria-live="polite" hidden></div>
+<div id="histData" hidden>
+<div id="histAlerts" class="notice warning" role="status" hidden></div>
+<div class="card filters history-filters">
+<div class="search"><label for="histQuery">Cerca movimento</label><input id="histQuery" type="search" autocomplete="off" placeholder="Ricambio, codice, intervento, operatore"></div>
+<div><label for="histType">Tipo di movimento</label><select id="histType"></select></div>
+<div><label for="histLoc">Origine o destinazione</label><select id="histLoc"></select></div>
+</div>
+<div class="results-heading"><h2>Movimenti</h2><span class="sub" id="histCount" aria-live="polite"></span></div>
+<div id="histList" class="results-list"></div>
+<div id="histPaging" class="paging" hidden><button type="button" id="histPrev">‹ Indietro</button><span class="sub" id="histPage"></span><button type="button" id="histNext">Avanti ›</button></div>
+</div>
 </section></main>
 <script>
 (function(){
@@ -120,11 +137,11 @@ function deny(r){return r&&r.ok===false&&typeof r.errore==="string"&&r.errore.in
 function clearStock(){
  data=null;locMap=new Map();page=0;show("stockData",false);$("list").textContent="";$("last").textContent="";$("alerts").textContent="";$("q").value="";$("brand").textContent="";$("location").textContent="";$("positive").checked=false;
 }
-function login(reason){seq++;authSerial++;authBusy=false;authenticated=false;token="";busy=false;screen="login";clearStock();clearTransfer();show("account",false);show("home",false);show("stock",false);show("transfer",false);show("login",true);$("who").textContent="";$("otp").value="";$("send").disabled=$("verify").disabled=!storageOK;msg("sessionMsg",reason||(!storageOK?"Memoria di sessione non disponibile. Apri la sezione nello stesso browser dell’App.":""),reason||!storageOK?"error":"");}
-function home(r){authenticated=true;lastCheck=Date.now();retryAt=0;screen="home";show("login",false);show("account",true);show("home",true);show("stock",false);show("transfer",false);$("who").textContent=[r.nome,r.ruolo].filter(Boolean).join(" · ");msg("sessionMsg","");}
+function login(reason){seq++;authSerial++;authBusy=false;authenticated=false;token="";busy=false;screen="login";clearStock();clearTransfer();clearHistory();show("account",false);show("home",false);show("stock",false);show("transfer",false);show("history",false);show("login",true);$("who").textContent="";$("otp").value="";$("send").disabled=$("verify").disabled=!storageOK;msg("sessionMsg",reason||(!storageOK?"Memoria di sessione non disponibile. Apri la sezione nello stesso browser dell’App.":""),reason||!storageOK?"error":"");}
+function home(r){authenticated=true;lastCheck=Date.now();retryAt=0;screen="home";show("login",false);show("account",true);show("home",true);show("stock",false);show("transfer",false);show("history",false);$("who").textContent=[r.nome,r.ruolo].filter(Boolean).join(" · ");msg("sessionMsg","");}
 function sessionMatches(t){const s=readSession();return !!s&&s.token===t;}
 async function adoptSession(existing){
- const t=existing.token,req=++authSerial;retryAt=Date.now()+15000;authBusy=true;seq++;authenticated=false;clearStock();clearTransfer();show("stock",false);show("transfer",false);show("home",false);show("account",false);show("login",false);msg("sessionMsg","Verifica della sessione…");token=t;
+ const t=existing.token,req=++authSerial;retryAt=Date.now()+15000;authBusy=true;seq++;authenticated=false;clearStock();clearTransfer();clearHistory();show("stock",false);show("transfer",false);show("history",false);show("home",false);show("account",false);show("login",false);msg("sessionMsg","Verifica della sessione…");token=t;
  try{const r=await call("verificasessione",{token:t});if(req!==authSerial||!sessionMatches(t))return;
    if(!r.ok){clearMatching(t);login("Sessione non valida o scaduta. Effettua nuovamente l’accesso.");return;}home(r);
  }catch(_){if(req===authSerial)login("Verifica della sessione non riuscita. Attendi e riprova.");}finally{if(req===authSerial)authBusy=false;}
@@ -309,6 +326,64 @@ $("txCheck").onclick=()=>submitTransfer(true,true);$("txRetry").onclick=()=>subm
 $("openTransfer").onclick=()=>loadTransfer();$("txRefresh").onclick=()=>loadTransfer();
 $("txBack").onclick=()=>{if(txBusy)return;seq++;clearTransfer();screen="home";show("transfer",false);show("home",true);};
 $("openStock").onclick=loadStock;$("refresh").onclick=loadStock;$("back").onclick=()=>{seq++;busy=false;$("refresh").disabled=false;screen="home";show("stock",false);show("home",true);};
+let histData=null,histPage=0,histTimer;
+function clearHistory(reset=true){
+ clearTimeout(histTimer);histData=null;histPage=0;show("histData",false);show("histPaging",false);
+ for(const id of ["histList","histLast","histCount","histPage"])$(id).textContent="";
+ msg("histAlerts","");msg("histMsg","");$("histRefresh").disabled=false;
+ if(reset){$("histQuery").value="";$("histType").textContent="";$("histLoc").textContent="";}
+}
+function histLabel(t){return ({TRASFERIMENTO:"Trasferimento",CONSUMO_INTERVENTO:"Consumo per intervento",CARICO:"Carico",SCARICO:"Scarico",CARICO_INIZIALE:"Carico iniziale",RETTIFICA:"Rettifica",INVENTARIO:"Inventario"})[t]||t.replace(/_/g," ");}
+function verifyHistory(r){
+ if(!r.ok||r.ambiente!=="TEST"||r.versione!=="1.27"||r.fuso!=="Europe/Rome"||!Number.isFinite(r.aggiornato)||!Number.isSafeInteger(r.totaleRegistro)||!Array.isArray(r.movimenti)||!Array.isArray(r.anomalie)||r.totaleRegistro!==r.movimenti.length+r.anomalie.length)throw Error("Storico non valido");
+ const keys=["id","tipo","codice","marca","descrizione","unita","origine","destinazione","riferimento","operatore","dataOra","giorno"],ids=new Set();
+ for(const m of r.movimenti){
+   if(!m||keys.some(k=>typeof m[k]!=="string")||!m.id||ids.has(m.id)||!m.codice||!m.tipo||!Number.isFinite(m.quantita)||m.quantita<=0||!Number.isFinite(m.istante)||!Number.isSafeInteger(m.riga)||typeof m.unitaDaAnagrafica!=="boolean")throw Error("Movimenti non validi");
+   ids.add(m.id);
+ }
+ for(const a of r.anomalie)if(!a||!Number.isSafeInteger(a.riga)||typeof a.motivo!=="string")throw Error("Anomalie non valide");
+ return r;
+}
+function renderHistory(){
+ if(!histData||screen!=="history"||!current())return;
+ const query=norm($("histQuery").value).split(/\s+/).filter(Boolean),type=$("histType").value,loc=$("histLoc").value;
+ const matches=histData.movimenti.filter(m=>(!type||m.tipo===type)&&(!loc||m.origine===loc||m.destinazione===loc)&&query.every(w=>norm([m.codice,m.marca,m.descrizione,m.riferimento,m.operatore,m.id].join(" ")).includes(w)));
+ const pages=Math.max(1,Math.ceil(matches.length/PAGE_SIZE));histPage=Math.max(0,Math.min(histPage,pages-1));
+ $("histCount").textContent=matches.length+" di "+histData.movimenti.length+" "+(histData.movimenti.length===1?"movimento":"movimenti");$("histList").textContent="";
+ if(!matches.length)$("histList").appendChild(create("div","empty","Nessun movimento con questi filtri."));
+ for(const m of matches.slice(histPage*PAGE_SIZE,(histPage+1)*PAGE_SIZE)){
+   const card=create("article","result"),head=create("div","hist-top"),top=create("div","result-top"),left=create("div"),right=create("div","qty");
+   head.appendChild(create("span","hist-kind"+(m.tipo==="CONSUMO_INTERVENTO"?" consumo":m.tipo==="TRASFERIMENTO"?" trasferimento":""),histLabel(m.tipo)));head.appendChild(create("span","hist-date",m.dataOra));card.appendChild(head);
+   left.appendChild(create("div","part-desc",[m.marca,m.descrizione].filter(Boolean).join(" — ")||m.codice));left.appendChild(create("div","part-code",m.codice));
+   right.appendChild(create("strong","",number(m.quantita)));right.appendChild(create("small","",m.unita||"Unità non indicata"));top.appendChild(left);top.appendChild(right);card.appendChild(top);
+   if(m.unitaDaAnagrafica)card.appendChild(create("div","sub","Unità da anagrafica"));
+   card.appendChild(create("div","hist-route",(m.origine||"—")+" → "+(m.destinazione||(m.tipo==="CONSUMO_INTERVENTO"?"Intervento":"—"))));
+   const meta=create("div","hist-meta");if(m.riferimento)meta.appendChild(create("span","","Rif.: "+m.riferimento));if(m.operatore)meta.appendChild(create("span","","Operatore: "+m.operatore));if(meta.children.length)card.appendChild(meta);
+   $("histList").appendChild(card);
+ }
+ show("histPaging",pages>1);$("histPage").textContent=(histPage+1)+" / "+pages;$("histPrev").disabled=histPage===0;$("histNext").disabled=histPage===pages-1;
+}
+async function loadHistory(){
+ if(!current()||busy||txBusy)return;const keepType=$("histType").value,keepLoc=$("histLoc").value;
+ clearHistory(false);screen="history";show("home",false);show("stock",false);show("transfer",false);show("history",true);busy=true;const t=token,req=++seq;$("histRefresh").disabled=true;msg("histMsg","Caricamento dello storico…");
+ try{
+ const r=await call("storicomovimentimagazzinotest",{token:t},MAG_API,45000);if(req!==seq||!sessionMatches(t)||screen!=="history")return;
+ if(deny(r)||r.stato==="ACCESSO_NEGATO"){clearMatching(t);login("Sessione terminata. Accedi nuovamente.");return;}
+ histData=verifyHistory(r);histData.movimenti.sort((a,b)=>b.istante-a.istante||b.riga-a.riga);
+ const types=Array.from(new Set(r.movimenti.map(m=>m.tipo))).sort((a,b)=>histLabel(a).localeCompare(histLabel(b),"it"));
+ const locs=Array.from(new Set(r.movimenti.reduce((out,m)=>{if(m.origine)out.push(m.origine);if(m.destinazione)out.push(m.destinazione);return out;},[]))).sort((a,b)=>a.localeCompare(b,"it"));
+ fillSelect("histType",types.map(x=>[x,histLabel(x)]),"Tutti i tipi",keepType);fillSelect("histLoc",locs.map(x=>[x,x]),"Tutte le ubicazioni",keepLoc);
+ const a=r.anomalie;msg("histAlerts",a.length?(a.length===1?"1 riga storica da verificare, esclusa dai risultati.":a.length+" righe storiche da verificare, escluse dai risultati.")+" "+a.slice(0,5).map(x=>"Riga "+x.riga+": "+x.motivo).join(" ")+(a.length>5?" Altre righe da verificare nel registro.":""):"","warning");
+ $("histLast").textContent="Aggiornato "+new Date(r.aggiornato).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Rome"});
+ lastCheck=Date.now();msg("histMsg","");show("histData",true);renderHistory();
+ }catch(_){if(req===seq&&screen==="history"){clearHistory(false);msg("histMsg","Impossibile leggere lo storico TEST. Verifica il deployment V1.27 e riprova.","error");}}
+ finally{if(req===seq){busy=false;$("histRefresh").disabled=false;}}
+}
+$("openHistory").onclick=loadHistory;$("histRefresh").onclick=loadHistory;
+$("histBack").onclick=()=>{seq++;busy=false;clearHistory();screen="home";show("history",false);show("home",true);};
+$("histQuery").oninput=()=>{clearTimeout(histTimer);histTimer=setTimeout(()=>{histPage=0;renderHistory();},100);};
+for(const id of ["histType","histLoc"])$(id).onchange=()=>{histPage=0;renderHistory();};
+$("histPrev").onclick=()=>{histPage--;renderHistory();};$("histNext").onclick=()=>{histPage++;renderHistory();};
 window.addEventListener("storage",e=>{if(e.key===KEY||e.key===null)sync();else if(screen==="transfer"&&txUid&&e.key===txStoreKey()&&!txBusy)loadTransfer();});window.addEventListener("focus",sync);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();});
 setInterval(()=>{if(!document.hidden)sync();},1000);
 try{sessionStorage.setItem(KEY+":probe","1");sessionStorage.removeItem(KEY+":probe");}catch(_){storageOK=false;}
