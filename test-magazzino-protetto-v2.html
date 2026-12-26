@@ -39,7 +39,7 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 </style>
 </head>
 <body><main class="app">
-<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.26b</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
+<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.26c</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
 <div id="sessionMsg" class="notice" role="status" aria-live="polite">Verifica sessione…</div>
 <section class="card login" id="login" hidden>
 <h1>Accesso tecnico</h1><p class="sub">Usa la stessa email autorizzata per gli interventi.</p>
@@ -93,7 +93,6 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 <div id="txPreview" class="tx-summary" hidden><div><span class="sub" id="txSourceLabel"></span><b id="txSourceBalance"></b><span class="sub">Disponibili → previsti</span></div><div><span class="sub" id="txDestLabel"></span><b id="txDestBalance"></b><span class="sub">Registrati → previsti</span></div></div>
 <p class="sub">Anteprima in base alle giacenze caricate. Il server ricontrolla disponibilità e ubicazioni prima della registrazione.</p>
 <div id="txValidation" class="notice warning" role="status" hidden></div>
-<div class="tx-actions"><button type="button" class="primary" id="txReview" disabled>Rivedi trasferimento</button></div>
 <div id="txConfirmBox" class="notice warning" hidden><strong>Confermi la movimentazione?</strong><p id="txConfirmText"></p><div class="tx-actions"><button id="txCancel" type="button">Annulla</button><button id="txCommit" class="primary" type="button">Conferma trasferimento</button></div></div>
 </div>
 </section></main>
@@ -214,7 +213,7 @@ function pendingPanel(){
  const d=txPending.payload;show("txChoose",false);show("txEdit",false);show("txPending",true);
  $("txPendingInfo").textContent=d.codice+" · "+d.origine+" → "+d.destinazione+" · "+number(Number(d.quantita));
 }
-function txSetBusy(b){txBusy=b;for(const id of ["txBack","txRefresh","logout","txCheck","txRetry","txCommit","txReview","txCancel","txChange","txOrigin","txDest","txQuantity"])$(id).disabled=b;}
+function txSetBusy(b){txBusy=b;for(const id of ["txBack","txRefresh","logout","txCheck","txRetry","txCommit","txCancel","txChange","txOrigin","txDest","txQuantity"])$(id).disabled=b;}
 async function loadTransfer(feedback="",kind=""){
  if(!current()||busy||txBusy)return;screen="transfer";show("home",false);show("stock",false);show("transfer",true);
  clearTransfer();txSetBusy(true);const t=token,request=++seq;msg("txMsg",feedback||"Verifica tecnico e disponibilità…",kind);
@@ -262,17 +261,26 @@ function txPayload(){
  return {codice:txPart.codice,origine,destinazione,quantita};
 }
 function updateTxPreview(){
- txReviewed=null;show("txConfirmBox",false);const p=txPayload();$("txReview").disabled=!p||txBusy;show("txPreview",!!p);
+ txReviewed=null;show("txConfirmBox",false);$("txConfirmText").textContent="";$("txCommit").disabled=true;
+ const p=txPayload();show("txPreview",!!p);
  if(!p){msg("txValidation",($("txOrigin").value&&$("txDest").value)?"Quantità non valida o superiore alla disponibilità caricata.":"Seleziona origine e destinazione attive.","warning");return;}
  msg("txValidation","");const src=txPart.giacenze.find(g=>g.ubicazione===p.origine).quantita,dst=txPart.giacenze.find(g=>g.ubicazione===p.destinazione);
  $("txSourceLabel").textContent=p.origine;$("txDestLabel").textContent=p.destinazione;
  $("txSourceBalance").textContent=number(src)+" → "+number(src-Number(p.quantita));$("txDestBalance").textContent=(dst?number(dst.quantita):"Non registrata")+" → "+number((dst?dst.quantita:0)+Number(p.quantita));
+ if(!current()||txBusy||txPending||!txUid)return;
+ txReviewed=JSON.stringify(p);
+ $("txConfirmText").textContent=p.codice+" — "+number(Number(p.quantita))+" "+txPart.unita+" da "+p.origine+" a "+p.destinazione+".";
+ $("txCommit").disabled=false;show("txConfirmBox",true);
 }
 $("txQuery").oninput=()=>{txPage=0;renderTx();};$("txBrand").onchange=()=>{txPage=0;renderTx();};$("txPrev").onclick=()=>{txPage--;renderTx();};$("txNext").onclick=()=>{txPage++;renderTx();};
 $("txOrigin").onchange=()=>{txDestinations();updateTxPreview();};$("txDest").onchange=updateTxPreview;$("txQuantity").oninput=updateTxPreview;
-$("txChange").onclick=()=>{txPart=null;txReviewed=null;show("txEdit",false);show("txConfirmBox",false);show("txChoose",true);};
-$("txReview").onclick=()=>{if(!current()||txBusy||txPending)return;const p=txPayload();if(!p)return;txReviewed=JSON.stringify(p);$("txConfirmText").textContent=p.codice+" — "+number(Number(p.quantita))+" "+txPart.unita+" da "+p.origine+" a "+p.destinazione+".";show("txConfirmBox",true);};
-$("txCancel").onclick=()=>{txReviewed=null;show("txConfirmBox",false);};
+function cancelTxEdit(){
+ if(!current()||txBusy||txPending)return;
+ txPart=null;txReviewed=null;$("txCommit").disabled=true;$("txConfirmText").textContent="";
+ show("txEdit",false);show("txPreview",false);show("txConfirmBox",false);msg("txValidation","");show("txChoose",true);
+}
+$("txChange").onclick=cancelTxEdit;
+$("txCancel").onclick=cancelTxEdit;
 function newOperationId(){const a=new Uint8Array(16);crypto.getRandomValues(a);return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");}
 $("txCommit").onclick=async()=>{
  if(!current()||txBusy||txPending||!txUid)return;const p=txPayload();if(!p||JSON.stringify(p)!==txReviewed)return;
