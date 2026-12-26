@@ -46,15 +46,15 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 .review-counts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.review-counts span{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:white;font-size:13px;font-weight:bold}
 .review-edit{padding:16px;border:1px solid #d5bd98}.review-edit label{display:block;font-weight:bold;font-size:14px;margin:14px 0 5px}
 .review-edit textarea{font:inherit;width:100%;border:1px solid #9aabb7;border-radius:8px;background:white;color:var(--ink);padding:10px;min-height:80px;resize:vertical}
-.review-edit .tx-actions{margin-top:10px}.review-edit h2{margin-bottom:5px}.review-choice{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.review-edit .tx-actions{margin-top:10px}.review-edit h2{margin-bottom:5px}.review-choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .review-choice button[aria-pressed="true"]{border-color:var(--red);background:#fff0f0;color:#8e2026}.review-list-controls{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px}
 .review-selected{padding:10px;border-radius:8px;background:#edf5ee;color:#245b37;overflow-wrap:anywhere;margin-top:10px}
 .review-confirm{background:#fff5e3;border:1px solid #eed6a9;padding:12px;border-radius:8px;margin-top:12px;font-size:14px}
-@media(max-width:480px){.review-choice{grid-template-columns:1fr}.review-edit{padding:12px}}
+@media(max-width:640px){.review-choice{grid-template-columns:1fr}.review-edit{padding:12px}}
 </style>
 </head>
 <body><main class="app">
-<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.29</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
+<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.30</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
 <div id="sessionMsg" class="notice" role="status" aria-live="polite">Verifica sessione…</div>
 <section class="card login" id="login" hidden>
 <h1>Accesso tecnico</h1><p class="sub">Usa la stessa email autorizzata per gli interventi.</p>
@@ -132,11 +132,11 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 <div class="section-title review-title"><div><h1>Ricambi da valutare</h1><div class="sub"><span id="reviewAccess">Segnalazioni dei tecnici</span></div></div><div class="sub" id="reviewLast"></div></div>
 <div id="reviewMsg" class="notice" role="status" aria-live="polite" hidden></div>
 <div id="reviewData" hidden>
-<div class="review-counts" id="reviewCounts" hidden></div>
+<div class="review-counts" id="reviewCounts" hidden></div><div id="reviewPendingArea" class="notice warning" hidden><div id="reviewPendingText"></div><button id="reviewPendingFilter" type="button" style="margin-top:8px">Mostra creazioni in sospeso</button></div>
 <div class="card review-edit" id="reviewEditor" hidden>
 <h2>Valuta ricambio</h2>
 <div id="reviewEditItem" class="review-decision"></div>
-<div class="review-choice"><button id="reviewAssociate" type="button" aria-pressed="false">Associa a ricambio esistente</button><button id="reviewArchive" type="button" aria-pressed="false">Archivia segnalazione</button></div>
+<div class="review-choice" id="reviewChoices"><button id="reviewAssociate" type="button" aria-pressed="false">Associa a ricambio esistente</button><button id="reviewCreate" type="button" aria-pressed="false" hidden>+ Crea nuovo ricambio</button><button id="reviewArchive" type="button" aria-pressed="false">Archivia segnalazione</button></div>
 <div id="reviewCatalogArea" hidden>
 <label for="reviewCatalogQuery">Cerca nel catalogo magazzino</label><input id="reviewCatalogQuery" type="search" autocomplete="off" placeholder="Codice, marca o descrizione">
 <div id="reviewCatalogMsg" class="notice" role="status" hidden></div>
@@ -144,6 +144,14 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 <div id="reviewCatalogPaging" class="review-list-controls" hidden><button type="button" id="reviewCatPrev">‹ Indietro</button><span id="reviewCatPage" class="sub"></span><button type="button" id="reviewCatNext">Avanti ›</button></div>
 <div id="reviewSelected" class="review-selected" hidden></div>
 </div>
+<div id="reviewCreateArea" hidden>
+<div class="tx-grid"><div><label for="reviewNewBrand">Marca del macchinario</label><input id="reviewNewBrand" type="text" readonly></div><div><label for="reviewNewUnit">Unità di misura</label><input id="reviewNewUnit" type="text" readonly></div></div>
+<label for="reviewNewCode">Codice ricambio (TEST-)</label><input id="reviewNewCode" type="text" maxlength="86" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TEST-ORV-RIC-030">
+<label for="reviewNewDesc">Descrizione definitiva</label><input id="reviewNewDesc" type="text" maxlength="300" autocomplete="off">
+<label for="reviewNewMin">Scorta minima totale (facoltativa)</label><input id="reviewNewMin" type="text" inputmode="decimal" autocomplete="off" placeholder="Es. 2">
+<div id="reviewCreateValidation" class="notice warning" role="status" hidden></div>
+</div>
+<div id="reviewResumeArea" class="review-decision" hidden></div>
 <div id="reviewReasonArea" hidden><label id="reviewReasonLabel" for="reviewReason">Motivo</label><textarea id="reviewReason" maxlength="500" rows="3" placeholder="Inserisci una nota"></textarea></div>
 <div id="reviewConfirmArea" class="review-confirm" hidden><strong>Confermi la decisione?</strong><div id="reviewConfirmText"></div><div class="sub">Non saranno modificati il rapportino originale o le giacenze.</div></div>
 <div id="reviewEditMsg" class="notice" role="status" aria-live="polite" hidden></div>
@@ -443,31 +451,40 @@ const reviewUnit=u=>/^pezz[oi]$/.test(norm(u))?"pezzi":norm(u);
 function reviewAlive(t,req,job){return req===seq&&job===reviewJob&&sessionMatches(t)&&screen==="review";}
 function clearReviewEditor(){
  reviewJob++;reviewItem=null;reviewPart=null;reviewDecision="";reviewCatPage=0;reviewWorking=false;reviewSending=false;reviewUncertain=false;
- for(const id of ["reviewEditor","reviewCatalogArea","reviewCatalogPaging","reviewSelected","reviewReasonArea","reviewConfirmArea","reviewCommit"])show(id,false);
- for(const id of ["reviewEditItem","reviewCatalogList","reviewCatPage","reviewSelected","reviewConfirmText"])$(id).textContent="";
+ for(const id of ["reviewEditor","reviewCatalogArea","reviewCatalogPaging","reviewSelected","reviewReasonArea","reviewConfirmArea","reviewCommit","reviewCreateArea","reviewResumeArea","reviewCreate"])show(id,false);
+ for(const id of ["reviewEditItem","reviewCatalogList","reviewCatPage","reviewSelected","reviewConfirmText","reviewResumeArea"])$(id).textContent="";
  $("reviewReason").value="";$("reviewCatalogQuery").value="";$("reviewCommit").disabled=true;
- $("reviewCancel").textContent="Annulla";
- for(const id of ["reviewCancel","reviewAssociate","reviewArchive","reviewCatalogQuery","reviewReason","reviewBack"])$(id).disabled=false;
- for(const id of ["reviewAssociate","reviewArchive"])$(id).setAttribute("aria-pressed","false");
+ $("reviewCancel").textContent="Annulla";$("reviewCommit").textContent="Conferma valutazione";
+ show("reviewChoices",true);for(const id of ["reviewNewBrand","reviewNewUnit","reviewNewCode","reviewNewDesc","reviewNewMin"])$(id).value="";
+ msg("reviewCreateValidation","");
+ for(const id of ["reviewCancel","reviewAssociate","reviewArchive","reviewCreate","reviewCatalogQuery","reviewReason","reviewBack","reviewNewCode","reviewNewDesc","reviewNewMin"])$(id).disabled=false;
+ for(const id of ["reviewAssociate","reviewArchive","reviewCreate"])$(id).setAttribute("aria-pressed","false");
  msg("reviewCatalogMsg","");msg("reviewEditMsg","");
  show("reviewBrowse",true);
 }
 function clearReview(reset=true){
- clearTimeout(reviewTimer);clearReviewEditor();reviewData=null;reviewCatalog=null;reviewPage=0;show("reviewData",false);show("reviewFilters",false);show("reviewPaging",false);show("reviewCounts",false);
+ clearTimeout(reviewTimer);clearReviewEditor();reviewData=null;reviewCatalog=null;reviewPage=0;show("reviewData",false);show("reviewFilters",false);show("reviewPaging",false);show("reviewCounts",false);show("reviewPendingArea",false);$("reviewPendingText").textContent="";
  for(const id of ["reviewList","reviewLast","reviewCount","reviewPage","reviewCounts"])$(id).textContent="";
  $("reviewAccess").textContent="Segnalazioni dei tecnici";
  msg("reviewAlerts","");msg("reviewMsg","");$("reviewRefresh").disabled=false;
  if(reset){$("reviewQuery").value="";$("reviewBrand").textContent="";$("reviewState").value="DA_VALUTARE";}
 }
 function verifyReview(r){
- if(!r.ok||r.ambiente!=="TEST"||r.versione!=="1.29"||!Number.isFinite(r.aggiornato)||![r.rapportini,r.autorizzati,r.storiciEsclusi,r.decisioniSenzaSorgente].every(x=>Number.isSafeInteger(x)&&x>=0)||typeof r.puoValutare!=="boolean"||typeof r.registroPronto!=="boolean"||!r.conteggi||!Array.isArray(r.ricambi)||r.ricambi.length>5000||!Array.isArray(r.anomalie)||r.rapportini!==r.autorizzati+r.storiciEsclusi+r.anomalie.length)throw Error("Elenco non valido");
- const keys=["id","invio","intervento","data","cliente","tecnico","macchina","matricola","marca","codice","descrizione","unita","note","invioUtc","impronta"],ids=new Set(),counts={DA_VALUTARE:0,ASSOCIATO:0,ARCHIVIATO:0,DA_VERIFICARE:0};
+ if(!r.ok||r.ambiente!=="TEST"||r.versione!=="1.30"||typeof r.creazioniPronte!=="boolean"||!Number.isSafeInteger(r.creazioniInSospeso)||r.creazioniInSospeso<0||!Number.isFinite(r.aggiornato)||![r.rapportini,r.autorizzati,r.storiciEsclusi,r.decisioniSenzaSorgente].every(x=>Number.isSafeInteger(x)&&x>=0)||typeof r.puoValutare!=="boolean"||typeof r.registroPronto!=="boolean"||!r.conteggi||!Array.isArray(r.ricambi)||r.ricambi.length>5000||!Array.isArray(r.anomalie)||r.rapportini!==r.autorizzati+r.storiciEsclusi+r.anomalie.length)throw Error("Elenco non valido");
+ const keys=["id","invio","intervento","data","cliente","tecnico","macchina","matricola","marca","marcaMacchina","codice","descrizione","unita","note","invioUtc","impronta"],ids=new Set(),counts={DA_VALUTARE:0,ASSOCIATO:0,ARCHIVIATO:0,DA_VERIFICARE:0};
  for(const p of r.ricambi){
    if(!p||keys.some(k=>typeof p[k]!=="string")||!p.id||p.id.length>400||ids.has(p.id)||!p.descrizione||!p.unita||!Number.isFinite(p.quantita)||p.quantita<=0||!/^\d{4}-\d{2}-\d{2}$/.test(p.data)||!Number.isFinite(Date.parse(p.invioUtc))||!/^[a-f0-9]{64}$/.test(p.impronta)||!Object.prototype.hasOwnProperty.call(counts,p.stato))throw Error("Segnalazione non valida");
    const v=p.valutazione;
    if(p.stato==="ASSOCIATO"||p.stato==="ARCHIVIATO"){
      if(!v||["idRicambio","codice","marca","descrizione","unita","motivo","amministratore","valutatoUtc"].some(k=>typeof v[k]!=="string")||!v.amministratore||!Number.isFinite(Date.parse(v.valutatoUtc))||(p.stato==="ASSOCIATO"&&(!v.idRicambio||!v.codice||!v.descrizione))||(p.stato==="ARCHIVIATO"&&!v.motivo.trim()))throw Error("Decisione non valida");
    }else if(v!==null)throw Error("Decisione incoerente");
+   if(p.creazione!==undefined){
+     const c=p.creazione;
+     if(!c||!["IN_CORSO","COMPLETATA","DA_VERIFICARE"].includes(c.stato)||
+        ["codice","marca","descrizione","unita","minimo","idRicambio"].some(k=>typeof c[k]!=="string")||
+        !/^TEST-[A-Z0-9][A-Z0-9._-]{0,80}$/.test(c.codice)||!/^TEST-ID-[A-Z0-9-]+$/.test(c.idRicambio)||!c.marca||!c.descrizione||!c.unita||
+        (c.stato==="COMPLETATA"?p.stato!=="ASSOCIATO"||!v||v.idRicambio!==c.idRicambio||v.codice!==c.codice:p.stato!=="DA_VERIFICARE"))throw Error("Creazione non valida");
+   }
    counts[p.stato]++;ids.add(p.id);
  }
  for(const k of Object.keys(counts))if(r.conteggi[k]!==counts[k])throw Error("Conteggio incoerente");
@@ -480,11 +497,15 @@ function reviewCountBar(){
  const el=$("reviewCounts");el.textContent="";
  for(const k of Object.keys(reviewLabels))el.appendChild(create("span","",reviewLabels[k]+": "+reviewData.conteggi[k]));
  show("reviewCounts",true);
+ const pending=reviewData.creazioniInSospeso;
+ $("reviewPendingText").textContent=pending?"Creazioni in sospeso: "+pending+". Riprendi l’operazione originale, senza creare un altro codice.":"";
+ show("reviewPendingArea",pending>0);
+ show("reviewPendingFilter",reviewData.ricambi.some(p=>p.creazione&&p.creazione.stato!=="COMPLETATA"));
 }
 function renderReview(){
  if(!reviewData||screen!=="review"||reviewItem||!current())return;
  const query=norm($("reviewQuery").value).split(/\s+/).filter(Boolean),brand=$("reviewBrand").value,state=$("reviewState").value;
- const matches=reviewData.ricambi.filter(p=>(!state||p.stato===state)&&(!brand||p.marca===brand)&&query.every(w=>norm([p.marca,p.codice,p.descrizione,p.cliente,p.macchina,p.matricola,p.intervento,p.tecnico,p.note,p.valutazione&&p.valutazione.codice,p.valutazione&&p.valutazione.descrizione].join(" ")).includes(w)));
+ const matches=reviewData.ricambi.filter(p=>(!state||p.stato===state)&&(!brand||p.marca===brand)&&query.every(w=>norm([p.marca,p.codice,p.descrizione,p.cliente,p.macchina,p.matricola,p.intervento,p.tecnico,p.note,p.valutazione&&p.valutazione.codice,p.valutazione&&p.valutazione.descrizione,p.creazione&&p.creazione.codice,p.creazione&&p.creazione.descrizione].join(" ")).includes(w)));
  const pages=Math.max(1,Math.ceil(matches.length/PAGE_SIZE));reviewPage=Math.max(0,Math.min(reviewPage,pages-1));
  $("reviewCount").textContent=matches.length+" di "+reviewData.ricambi.length;$("reviewList").textContent="";
  if(!matches.length)$("reviewList").appendChild(create("div","empty",reviewData.ricambi.length?"Nessuna segnalazione con questi filtri.":"Nessun ricambio da valutare. Le segnalazioni compaiono dopo l’importazione dei rapportini autorizzati."));
@@ -503,10 +524,19 @@ function renderReview(){
      if(v.motivo)d.appendChild(create("div","review-detail",v.motivo));
      d.appendChild(create("div","sub review-detail","Valutato da "+v.amministratore+" · "+reviewWhen(v.valutatoUtc)));card.appendChild(d);
    }
+   if(p.creazione){
+     const c=p.creazione,d=create("div","review-decision");
+     d.appendChild(create("strong","",c.stato==="COMPLETATA"?"Nuovo ricambio creato":c.stato==="IN_CORSO"?"Creazione in sospeso":"Creazione da verificare"));
+     if(c.stato!=="COMPLETATA")d.appendChild(create("div","review-detail",[c.codice,c.marca,c.descrizione,c.unita].join(" — ")));
+     card.appendChild(d);
+   }
    const footer=create("div","review-status-line"),cls=p.stato==="ASSOCIATO"?"done":p.stato==="ARCHIVIATO"?"archived":p.stato==="DA_VERIFICARE"?"issue":"";
    footer.appendChild(create("span","review-status "+cls,reviewLabels[p.stato]));
    if(p.stato==="DA_VALUTARE"&&reviewData.puoValutare&&reviewData.registroPronto){
      const b=create("button","primary","Valuta");b.type="button";b.onclick=()=>beginReview(p);footer.appendChild(b);
+   }
+   if(p.creazione&&p.creazione.stato==="IN_CORSO"&&reviewData.puoValutare&&reviewData.registroPronto&&reviewData.creazioniPronte){
+     const b=create("button","primary","Riprendi creazione");b.type="button";b.onclick=()=>beginReview(p,true);footer.appendChild(b);
    }
    card.appendChild(footer);$("reviewList").appendChild(card);
  }
@@ -516,7 +546,7 @@ async function loadReview(feedback){
  if(!current()||busy||txBusy||reviewSending)return;const keepBrand=$("reviewBrand").value,keepState=$("reviewState").value;
  clearReview(false);screen="review";show("home",false);show("stock",false);show("transfer",false);show("history",false);show("review",true);busy=true;const t=token,req=++seq;$("reviewRefresh").disabled=true;msg("reviewMsg","Caricamento delle segnalazioni…");
  try{
- const r=await call("valutazioniricambimagazzinotest",{token:t},MAG_API,45000);if(req!==seq||!sessionMatches(t)||screen!=="review")return;
+ const r=await call("valutazioniricambimagazzinov130test",{token:t},MAG_API,45000);if(req!==seq||!sessionMatches(t)||screen!=="review")return;
  if(deny(r)||r.stato==="ACCESSO_NEGATO"){clearMatching(t);login("Sessione terminata. Accedi nuovamente.");return;}
  reviewData=verifyReview(r);reviewData.ricambi.sort((a,b)=>Date.parse(b.invioUtc)-Date.parse(a.invioUtc)||b.id.localeCompare(a.id));
  const brands=Array.from(new Set(r.ricambi.map(p=>p.marca).filter(Boolean))).sort((a,b)=>a.localeCompare(b,"it"));
@@ -525,18 +555,25 @@ async function loadReview(feedback){
  $("reviewAccess").textContent=r.puoValutare?"Gestione amministrativa":"Consultazione · sola lettura";
  const a=r.anomalie,notices=[];
  if(!r.registroPronto)notices.push("Registro valutazioni non inizializzato: sola consultazione.");
+ if(r.puoValutare&&!r.creazioniPronte)notices.push("Registro nuovi ricambi non inizializzato: creazione non disponibile.");
  if(r.decisioniSenzaSorgente)notices.push(r.decisioniSenzaSorgente+" decisioni senza segnalazione riscontrata: controllo amministrativo.");
  if(a.length)notices.push(a.length+" rapportini da verificare, esclusi dall’elenco. "+a.slice(0,5).map(x=>"Riga "+x.riga+": "+x.motivo).join(" ")+(a.length>5?" Altri nel registro.":""));
  msg("reviewAlerts",notices.join(" "),"warning");
  $("reviewLast").textContent="Aggiornato "+new Date(r.aggiornato).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Rome"});
  lastCheck=Date.now();msg("reviewMsg",feedback&&feedback.text||"",feedback&&feedback.kind||"");show("reviewData",true);show("reviewFilters",r.ricambi.length>0);reviewCountBar();renderReview();
- }catch(_){if(req===seq&&screen==="review"){clearReview(false);msg("reviewMsg","Impossibile leggere le segnalazioni TEST. Verifica il deployment V1.29 e riprova.","error");}}
+ }catch(_){if(req===seq&&screen==="review"){clearReview(false);msg("reviewMsg","Impossibile leggere le segnalazioni TEST. Verifica il deployment V1.30 e riprova.","error");}}
  finally{if(req===seq){busy=false;$("reviewRefresh").disabled=false;}}
 }
-function beginReview(p){
- if(!current()||busy||reviewItem||!reviewData||!reviewData.puoValutare||!reviewData.registroPronto||p.stato!=="DA_VALUTARE")return;
+function beginReview(p,resume=false){
+ if(!current()||busy||reviewItem||!reviewData||!reviewData.puoValutare||!reviewData.registroPronto)return;
+ if(resume?!(reviewData.creazioniPronte&&p.creazione&&p.creazione.stato==="IN_CORSO"&&p.stato==="DA_VERIFICARE"):p.stato!=="DA_VALUTARE")return;
  clearReviewEditor();reviewItem=p;show("reviewBrowse",false);show("reviewEditor",true);$("reviewRefresh").disabled=true;msg("reviewMsg","");
  $("reviewEditItem").textContent=[p.intervento,p.cliente,[p.marca,p.descrizione].filter(Boolean).join(" — "),(p.codice||"Codice non indicato")+" · "+number(p.quantita)+" "+p.unita].join("\n");
+ if(resume){
+   const c=p.creazione;reviewDecision="RIPRENDI";show("reviewChoices",false);show("reviewResumeArea",true);
+   $("reviewResumeArea").textContent=[c.codice,c.marca+" — "+c.descrizione,"Unità: "+c.unita+" · Scorta minima: "+(c.minimo||"Non indicata"),"Verranno ripresi esclusivamente i dati originali."].join("\n");
+   updateReviewConfirm();
+ }else show("reviewCreate",reviewData.creazioniPronte);
  if(typeof $("reviewEditor").scrollIntoView==="function")$("reviewEditor").scrollIntoView({block:"start"});
 }
 function adminReviewReady(){return !!(reviewItem&&reviewData&&reviewData.puoValutare&&reviewData.registroPronto&&!reviewSending&&!reviewUncertain&&current()&&screen==="review");}
@@ -550,18 +587,24 @@ function catalogValid(r){
  return r.ricambi;
 }
 function setReviewDecision(decision){
- if(!adminReviewReady()||reviewWorking)return;
+ if(!adminReviewReady()||reviewWorking||reviewItem.stato!=="DA_VALUTARE"||!["ASSOCIATO","ARCHIVIATO","CREA"].includes(decision)||(decision==="CREA"&&!reviewData.creazioniPronte))return;
  reviewDecision=decision;reviewPart=null;reviewCatPage=0;$("reviewReason").value="";$("reviewCatalogQuery").value="";
- $("reviewAssociate").setAttribute("aria-pressed",String(decision==="ASSOCIATO"));$("reviewArchive").setAttribute("aria-pressed",String(decision==="ARCHIVIATO"));
+ $("reviewAssociate").setAttribute("aria-pressed",String(decision==="ASSOCIATO"));$("reviewArchive").setAttribute("aria-pressed",String(decision==="ARCHIVIATO"));$("reviewCreate").setAttribute("aria-pressed",String(decision==="CREA"));
  show("reviewReasonArea",true);$("reviewReasonLabel").textContent=decision==="ARCHIVIATO"?"Motivo dell’archiviazione (obbligatorio)":"Nota amministrativa (facoltativa)";
- show("reviewCatalogArea",decision==="ASSOCIATO");show("reviewSelected",false);msg("reviewEditMsg","");msg("reviewCatalogMsg","");
+ show("reviewCatalogArea",decision==="ASSOCIATO");show("reviewSelected",false);show("reviewCreateArea",decision==="CREA");msg("reviewEditMsg","");msg("reviewCatalogMsg","");
+ if(decision==="CREA"){
+   $("reviewNewBrand").value=reviewItem.marcaMacchina.trim().normalize("NFKC").replace(/\s+/g," ").toUpperCase();
+   $("reviewNewUnit").value=reviewUnit(reviewItem.unita)==="pezzi"?"pezzi":reviewItem.unita.trim();
+   const proposed=reviewItem.codice.trim().toUpperCase();$("reviewNewCode").value=/^TEST-[A-Z0-9][A-Z0-9._-]{0,80}$/.test(proposed)?proposed:"TEST-";
+   $("reviewNewDesc").value=reviewItem.descrizione.trim().replace(/[\r\n\t]+/g," ");$("reviewNewMin").value="";
+ }
  updateReviewConfirm();
  if(decision==="ASSOCIATO")return fetchReviewCatalog();
 }
 async function fetchReviewCatalog(){
  if(!adminReviewReady()||reviewWorking)return;
  if(reviewCatalog){renderReviewCatalog();return;}
- reviewWorking=true;$("reviewAssociate").disabled=$("reviewArchive").disabled=true;msg("reviewCatalogMsg","Caricamento catalogo…");
+ reviewWorking=true;$("reviewAssociate").disabled=$("reviewArchive").disabled=$("reviewCreate").disabled=true;msg("reviewCatalogMsg","Caricamento catalogo…");
  const t=token,req=seq,job=reviewJob;
  try{
    const r=await call("catalogovalutazionericambitest",{token:t},MAG_API,45000);if(!reviewAlive(t,req,job))return;
@@ -569,7 +612,7 @@ async function fetchReviewCatalog(){
    if(r.stato==="RUOLO_NON_AUTORIZZATO"){reviewData.puoValutare=false;clearReviewEditor();$("reviewAccess").textContent="Consultazione · sola lettura";$("reviewRefresh").disabled=false;renderReview();msg("reviewMsg","Il tuo account non è autorizzato alla valutazione.","error");return;}
    reviewCatalog=catalogValid(r);renderReviewCatalog();
  }catch(_){if(reviewAlive(t,req,job))msg("reviewCatalogMsg","Catalogo non disponibile. Seleziona nuovamente Associa per riprovare.","error");}
- finally{if(reviewAlive(t,req,job)){reviewWorking=false;$("reviewAssociate").disabled=$("reviewArchive").disabled=false;updateReviewConfirm();}}
+ finally{if(reviewAlive(t,req,job)){reviewWorking=false;$("reviewAssociate").disabled=$("reviewArchive").disabled=$("reviewCreate").disabled=false;updateReviewConfirm();}}
 }
 function renderReviewCatalog(){
  if(!reviewCatalog||!reviewItem||reviewDecision!=="ASSOCIATO"||!adminReviewReady())return;
@@ -588,34 +631,57 @@ function renderReviewCatalog(){
 }
 function reviewPayload(){
  if(!reviewItem||!reviewDecision)return null;
- const motivo=$("reviewReason").value.trim();
+ const key={idSegnalazione:reviewItem.id,impronta:reviewItem.impronta},motivo=$("reviewReason").value.trim();
+ if(reviewDecision==="RIPRENDI")return reviewData.creazioniPronte&&reviewItem.creazione&&reviewItem.creazione.stato==="IN_CORSO"?key:null;
+ if(reviewDecision==="CREA"){
+   const codice=$("reviewNewCode").value.trim().toUpperCase(),descrizione=$("reviewNewDesc").value.trim(),minimo=$("reviewNewMin").value.trim().replace(",",".");
+   const brand=reviewItem.marcaMacchina.trim(),unit=reviewItem.unita.trim();let invalid="";
+   if(!reviewData.creazioniPronte||!brand||!unit)invalid="Marca o unità di misura non disponibili.";
+   else if(!/^TEST-[A-Z0-9][A-Z0-9._-]{0,80}$/.test(codice))invalid="Inserisci un codice TEST- seguito da lettere, numeri, punti, trattini o underscore.";
+   else if(!descrizione||descrizione.length>300||/[\u0000-\u001f\u007f]/.test(descrizione))invalid="Inserisci una descrizione valida.";
+   else if(minimo&&(!/^(0|[1-9]\d{0,6})(?:\.\d{1,6})?$/.test(minimo)||Number(minimo)>1000000||reviewUnit(unit)==="pezzi"&&!Number.isSafeInteger(Number(minimo))))invalid="Scorta minima non valida per questa unità di misura.";
+   else if(motivo.length>500)invalid="Nota troppo lunga.";
+   msg("reviewCreateValidation",invalid,"warning");
+   return invalid?null:{...key,codice,descrizione,minimo,motivo};
+ }
  if(motivo.length>500||(reviewDecision==="ARCHIVIATO"&&!motivo)||(reviewDecision==="ASSOCIATO"&&(!reviewPart||reviewUnit(reviewPart.unita)!==reviewUnit(reviewItem.unita))))return null;
  return {idSegnalazione:reviewItem.id,impronta:reviewItem.impronta,decisione:reviewDecision,idRicambio:reviewDecision==="ASSOCIATO"?reviewPart.id:"",codice:reviewDecision==="ASSOCIATO"?reviewPart.codice:"",motivo};
 }
 function updateReviewConfirm(){
  const p=reviewPayload(),ok=!!p&&!reviewWorking&&!reviewSending&&!reviewUncertain;
  show("reviewConfirmArea",!!p);show("reviewCommit",!!reviewDecision&&!reviewUncertain);$("reviewCommit").disabled=!ok;
- $("reviewConfirmText").textContent=p?(p.decisione==="ASSOCIATO"?"Associa a "+reviewPart.codice+" — "+reviewPart.descrizione+".":"Archivia la segnalazione."):"";
+ $("reviewCommit").textContent=reviewDecision==="CREA"?"Conferma creazione":reviewDecision==="RIPRENDI"?"Riprendi creazione":"Conferma valutazione";
+ $("reviewConfirmText").textContent=p?(reviewDecision==="CREA"?"Crea "+p.codice+" — "+p.descrizione+" nelle due anagrafiche, senza caricare giacenze.":reviewDecision==="RIPRENDI"?"Completa la creazione originale senza duplicati.":p.decisione==="ASSOCIATO"?"Associa a "+reviewPart.codice+" — "+reviewPart.descrizione+".":"Archivia la segnalazione."):"";
 }
 async function commitReview(){
  if(!adminReviewReady()||reviewWorking)return;const p=reviewPayload();if(!p)return;
+ const newFlow=reviewDecision==="CREA"||reviewDecision==="RIPRENDI";
+ const action=reviewDecision==="CREA"?"creanuovoricambiotest":reviewDecision==="RIPRENDI"?"riprendicreazionericambiotest":"registravalutazionericambiotest";
  reviewSending=true;const t=token,req=seq,job=reviewJob;
- for(const id of ["reviewCancel","reviewAssociate","reviewArchive","reviewCatalogQuery","reviewReason","reviewBack"])$(id).disabled=true;
- updateReviewConfirm();msg("reviewEditMsg","Registrazione della decisione…");
- let feedback=null,uncertain=false;
+ for(const id of ["reviewCancel","reviewAssociate","reviewArchive","reviewCreate","reviewCatalogQuery","reviewReason","reviewBack","reviewNewCode","reviewNewDesc","reviewNewMin"])$(id).disabled=true;
+ updateReviewConfirm();msg("reviewEditMsg",newFlow?"Registrazione nelle anagrafiche…":"Registrazione della decisione…");
+ let feedback=null,uncertain=false,editableError="";
  try{
-   const r=await call("registravalutazionericambiotest",Object.assign({token:t},p),MAG_API,45000);if(!reviewAlive(t,req,job))return;
+   const r=await call(action,Object.assign({token:t},p),MAG_API,newFlow?90000:45000);if(!reviewAlive(t,req,job))return;
    if(deny(r)||r.stato==="ACCESSO_NEGATO"){clearMatching(t);login("Sessione terminata. Accedi nuovamente.");return;}
-   if(r.ambiente!=="TEST"||r.versione!=="1.29")throw Error("Riscontro non valido");
-   if(r.ok&&["REGISTRATO","GIA_REGISTRATO"].includes(r.stato))feedback={text:r.messaggio||"Valutazione registrata.",kind:"ok"};
+   if(r.ambiente!=="TEST"||r.versione!==(newFlow?"1.30":"1.29"))throw Error("Riscontro non valido");
+   if(r.ok&&["REGISTRATO","GIA_REGISTRATO"].includes(r.stato)){
+     if(newFlow&&(!r.idRicambio||r.codice!==(p.codice||reviewItem.creazione.codice)))throw Error("Riscontro non valido");
+     feedback={text:r.messaggio||"Valutazione registrata.",kind:"ok"};
+   }
+   else if(!r.ok&&action==="creanuovoricambiotest"&&["CODICE_ESISTENTE","DATI_NON_VALIDI"].includes(r.stato))editableError=r.messaggio||"Correggi i dati del nuovo ricambio.";
+   else if(!r.ok&&newFlow&&["GIA_IN_CORSO","IN_CORSO","CONFLITTO","NON_RISCONTRATO"].includes(r.stato))feedback={text:r.messaggio||"Creazione da verificare. Controlla il registro.",kind:"warning"};
    else if(!r.ok&&["GIA_VALUTATO","SEGNALAZIONE_VARIATA","RUOLO_NON_AUTORIZZATO","REGISTRO_NON_PRONTO","RICAMBIO_NON_VALIDO","UNITA_NON_COMPATIBILE","LIMITE_TEST"].includes(r.stato))feedback={text:r.messaggio||"Valutazione non registrata. Elenco aggiornato.",kind:"warning"};
    else uncertain=true;
  }catch(_){uncertain=true;}
  finally{
    if(reviewAlive(t,req,job)){
      reviewSending=false;$("reviewBack").disabled=false;
-     if(uncertain){
-       reviewUncertain=true;msg("reviewEditMsg","Risposta non confermata. Aggiorna l’elenco per conoscere l’esito prima di riprovare; non creare una nuova decisione.","warning");
+     if(editableError){
+       for(const id of ["reviewCancel","reviewAssociate","reviewArchive","reviewCreate","reviewReason","reviewNewCode","reviewNewDesc","reviewNewMin"])$(id).disabled=false;
+       msg("reviewEditMsg",editableError,"error");updateReviewConfirm();
+     }else if(uncertain){
+       reviewUncertain=true;msg("reviewEditMsg",newFlow?"Risposta non confermata. Aggiorna l’elenco e verifica le creazioni in sospeso prima di riprovare. Non creare un altro codice.":"Risposta non confermata. Aggiorna l’elenco per conoscere l’esito prima di riprovare; non creare una nuova decisione.","warning");
        $("reviewCancel").textContent="Aggiorna elenco";$("reviewCancel").disabled=false;updateReviewConfirm();
      }else if(feedback){
        clearReviewEditor();$("reviewRefresh").disabled=false;await loadReview(feedback);
@@ -628,9 +694,11 @@ $("reviewBack").onclick=()=>{if(reviewSending)return;seq++;busy=false;clearRevie
 $("reviewQuery").oninput=()=>{clearTimeout(reviewTimer);reviewTimer=setTimeout(()=>{reviewPage=0;renderReview();},100);};
 $("reviewBrand").onchange=$("reviewState").onchange=()=>{reviewPage=0;renderReview();};
 $("reviewPrev").onclick=()=>{reviewPage--;renderReview();};$("reviewNext").onclick=()=>{reviewPage++;renderReview();};
-$("reviewAssociate").onclick=()=>setReviewDecision("ASSOCIATO");$("reviewArchive").onclick=()=>setReviewDecision("ARCHIVIATO");
+$("reviewAssociate").onclick=()=>setReviewDecision("ASSOCIATO");$("reviewArchive").onclick=()=>setReviewDecision("ARCHIVIATO");$("reviewCreate").onclick=()=>setReviewDecision("CREA");
 $("reviewCatalogQuery").oninput=()=>{reviewCatPage=0;renderReviewCatalog();};
 $("reviewCatPrev").onclick=()=>{if(!reviewWorking&&!reviewSending){reviewCatPage--;renderReviewCatalog();}};$("reviewCatNext").onclick=()=>{if(!reviewWorking&&!reviewSending){reviewCatPage++;renderReviewCatalog();}};
+$("reviewNewCode").oninput=()=>{$("reviewNewCode").value=$("reviewNewCode").value.toUpperCase();updateReviewConfirm();};$("reviewNewDesc").oninput=$("reviewNewMin").oninput=updateReviewConfirm;
+$("reviewPendingFilter").onclick=()=>{if(!current()||reviewItem)return;$("reviewQuery").value="";$("reviewBrand").value="";$("reviewState").value="DA_VERIFICARE";reviewPage=0;renderReview();};
 $("reviewReason").oninput=updateReviewConfirm;$("reviewCommit").onclick=commitReview;
 $("reviewCancel").onclick=()=>{if(reviewSending)return;const wasUncertain=reviewUncertain;clearReviewEditor();$("reviewRefresh").disabled=false;if(wasUncertain)return loadReview();renderReview();};
 window.addEventListener("storage",e=>{if(e.key===KEY||e.key===null)sync();else if(screen==="transfer"&&txUid&&e.key===txStoreKey()&&!txBusy)loadTransfer();});window.addEventListener("focus",sync);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();});
