@@ -54,7 +54,7 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 </style>
 </head>
 <body><main class="app">
-<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.30</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
+<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.30a</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
 <div id="sessionMsg" class="notice" role="status" aria-live="polite">Verifica sessione…</div>
 <section class="card login" id="login" hidden>
 <h1>Accesso tecnico</h1><p class="sub">Usa la stessa email autorizzata per gli interventi.</p>
@@ -491,6 +491,7 @@ function verifyReview(r){
  for(const a of r.anomalie)if(!a||!Number.isSafeInteger(a.riga)||typeof a.motivo!=="string")throw Error("Anomalie non valide");
  return r;
 }
+function reviewUserName(name,id){return typeof name==="string"&&name.trim()&&name.length<=200?name.trim():id;}
 function reviewDate(d){return d.split("-").reverse().join("/");}
 function reviewWhen(d){return new Date(d).toLocaleString("it-IT",{timeZone:"Europe/Rome",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});}
 function reviewCountBar(){
@@ -505,7 +506,7 @@ function reviewCountBar(){
 function renderReview(){
  if(!reviewData||screen!=="review"||reviewItem||!current())return;
  const query=norm($("reviewQuery").value).split(/\s+/).filter(Boolean),brand=$("reviewBrand").value,state=$("reviewState").value;
- const matches=reviewData.ricambi.filter(p=>(!state||p.stato===state)&&(!brand||p.marca===brand)&&query.every(w=>norm([p.marca,p.codice,p.descrizione,p.cliente,p.macchina,p.matricola,p.intervento,p.tecnico,p.note,p.valutazione&&p.valutazione.codice,p.valutazione&&p.valutazione.descrizione,p.creazione&&p.creazione.codice,p.creazione&&p.creazione.descrizione].join(" ")).includes(w)));
+ const matches=reviewData.ricambi.filter(p=>(!state||p.stato===state)&&(!brand||p.marca===brand)&&query.every(w=>norm([p.marca,p.codice,p.descrizione,p.cliente,p.macchina,p.matricola,p.intervento,p.tecnico,p.nomeTecnico,p.note,p.valutazione&&p.valutazione.nomeAmministratore,p.valutazione&&p.valutazione.amministratore,p.valutazione&&p.valutazione.codice,p.valutazione&&p.valutazione.descrizione,p.creazione&&p.creazione.codice,p.creazione&&p.creazione.descrizione].join(" ")).includes(w)));
  const pages=Math.max(1,Math.ceil(matches.length/PAGE_SIZE));reviewPage=Math.max(0,Math.min(reviewPage,pages-1));
  $("reviewCount").textContent=matches.length+" di "+reviewData.ricambi.length;$("reviewList").textContent="";
  if(!matches.length)$("reviewList").appendChild(create("div","empty",reviewData.ricambi.length?"Nessuna segnalazione con questi filtri.":"Nessun ricambio da valutare. Le segnalazioni compaiono dopo l’importazione dei rapportini autorizzati."));
@@ -517,12 +518,12 @@ function renderReview(){
    card.appendChild(create("div","review-machine",p.cliente));
    card.appendChild(create("div","sub review-detail",p.macchina+(p.matricola?" · Matricola "+p.matricola:"")));
    if(p.note)card.appendChild(create("div","sub review-note","Nota tecnico: "+p.note));
-   card.appendChild(create("div","sub review-detail","Tecnico: "+p.tecnico));
+   card.appendChild(create("div","sub review-detail","Tecnico: "+reviewUserName(p.nomeTecnico,p.tecnico)));
    if(p.valutazione){
      const v=p.valutazione,d=create("div","review-decision");
      d.appendChild(create("strong","",p.stato==="ASSOCIATO"?[v.codice,v.marca,v.descrizione].join(" — "):"Segnalazione archiviata"));
      if(v.motivo)d.appendChild(create("div","review-detail",v.motivo));
-     d.appendChild(create("div","sub review-detail","Valutato da "+v.amministratore+" · "+reviewWhen(v.valutatoUtc)));card.appendChild(d);
+     d.appendChild(create("div","sub review-detail","Valutato da "+reviewUserName(v.nomeAmministratore,v.amministratore)+" · "+reviewWhen(v.valutatoUtc)));card.appendChild(d);
    }
    if(p.creazione){
      const c=p.creazione,d=create("div","review-decision");
