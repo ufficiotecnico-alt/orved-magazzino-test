@@ -51,10 +51,21 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 .review-selected{padding:10px;border-radius:8px;background:#edf5ee;color:#245b37;overflow-wrap:anywhere;margin-top:10px}
 .review-confirm{background:#fff5e3;border:1px solid #eed6a9;padding:12px;border-radius:8px;margin-top:12px;font-size:14px}
 @media(max-width:640px){.review-choice{grid-template-columns:1fr}.review-edit{padding:12px}}
+
+.tile.receipt{background:#356e67}.receipt-title{background:#356e67}
+.receipt-doc,.receipt-search{padding:15px;margin-bottom:12px}.receipt-doc h2,.receipt-search h2{margin-bottom:10px;font-size:19px}
+.receipt-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}.receipt-full{grid-column:1/-1}
+.receipt-fields label,.receipt-line label{display:block;font-size:13px;font-weight:bold;margin-bottom:4px}
+.receipt-search #receiptSearchMsg{margin-top:8px}.receipt-line .result-top{align-items:center}.receipt-line-fields{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:8px}
+.receipt-balance{margin-top:8px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}.receipt-balance.good{color:#245b37;font-weight:bold}.receipt-balance.issue{color:#77500e}
+.receipt-confirm{margin-top:12px;background:#edf5ee;border-color:#c5ddca;padding:15px}.receipt-confirm h2{font-size:19px;margin-bottom:6px}.receipt-confirm button{width:100%;margin-top:10px}.receipt-pending-rows{margin:8px 0}
+.hist-kind.carico{background:#e2f1ed;color:#255b51}
+@media(max-width:480px){.receipt-fields{grid-template-columns:1fr 1fr}.receipt-line-fields{grid-template-columns:1fr}.receipt-doc,.receipt-search{padding:12px}.receipt-fields label{font-size:12px}.receipt-fields input,.receipt-fields select{padding:9px 8px;min-width:0}}
+@media(max-width:340px){.receipt-fields{grid-template-columns:1fr}}
 </style>
 </head>
 <body><main class="app">
-<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.30a</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
+<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.31</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
 <div id="sessionMsg" class="notice" role="status" aria-live="polite">Verifica sessione…</div>
 <section class="card login" id="login" hidden>
 <h1>Accesso tecnico</h1><p class="sub">Usa la stessa email autorizzata per gli interventi.</p>
@@ -69,6 +80,7 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 <div class="tiles">
 <button class="tile navy" id="openStock" type="button"><div class="glyph" aria-hidden="true">▤</div><strong>Consulta giacenze</strong><span>Ricerca e disponibilità per ubicazione</span></button>
 <button class="tile red" id="openTransfer" type="button"><div class="glyph" aria-hidden="true">⇄</div><strong>Trasferisci ricambi</strong><span>Da un’ubicazione a un’altra</span></button>
+<button class="tile receipt" id="openReceipt" type="button" hidden><div class="glyph" aria-hidden="true">＋</div><strong>Carico da fornitore</strong><span>DDT e fatture · più ricambi</span></button>
 <button class="tile green" id="openHistory" type="button"><div class="glyph" aria-hidden="true">◷</div><strong>Storico movimenti</strong><span>Trasferimenti e ricambi utilizzati</span></button>
 <button class="tile amber" id="openReview" type="button"><div class="glyph" aria-hidden="true">☷</div><strong>Ricambi da valutare</strong><span>Ricambi segnalati nei rapportini</span></button>
 </div></section>
@@ -168,14 +180,41 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 <div id="reviewList" class="results-list"></div>
 <div id="reviewPaging" class="paging" hidden><button type="button" id="reviewPrev">‹ Indietro</button><span class="sub" id="reviewPage"></span><button type="button" id="reviewNext">Avanti ›</button></div>
 </div></div>
-</section></main>
+</section>
+<section id="receipt" hidden>
+<div class="toolbar"><button id="receiptBack" type="button">‹ Magazzino</button><button id="receiptRefresh" type="button" hidden>Aggiorna giacenze</button></div>
+<div class="section-title receipt-title"><div><h1>Carico da fornitore</h1><div class="sub">Magazzino centrale · Amministratori</div></div></div>
+<div id="receiptMsg" class="notice" role="status" aria-live="polite" hidden></div>
+<div id="receiptPending" class="card pending-box" hidden><h2>Carico da verificare</h2><p id="receiptPendingInfo" class="sub"></p><div id="receiptPendingRows" class="receipt-pending-rows"></div><p class="sub">La richiesta originale è conservata su questo browser. Verifica il registro oppure ripeti lo stesso invio: non verrà creato un altro carico.</p><div class="tx-actions"><button id="receiptCheck" type="button">Verifica carico</button><button id="receiptRetry" type="button" class="primary">Ripeti lo stesso invio</button></div></div>
+<div id="receiptDone" class="card" hidden><h2>Carico completato</h2><p id="receiptDoneInfo" class="sub"></p><div class="tx-actions"><button id="receiptNew" type="button" class="primary">Nuovo carico</button><button id="receiptHistory" type="button">Consulta storico</button></div></div>
+<div id="receiptForm" hidden>
+<div class="card receipt-doc">
+<h2>Documento</h2>
+<div class="receipt-fields"><div class="receipt-full"><label for="receiptSupplier">Fornitore</label><input id="receiptSupplier" type="text" maxlength="120" autocomplete="off" placeholder="Ragione sociale"></div>
+<div><label for="receiptType">Tipo di documento</label><select id="receiptType"><option value="DDT">DDT</option><option value="FATTURA">Fattura</option></select></div>
+<div><label for="receiptRef">Numero / riferimento</label><input id="receiptRef" type="text" maxlength="100" autocomplete="off" placeholder="Numero e serie"></div>
+<div><label for="receiptDate">Data documento</label><input id="receiptDate" type="date"></div><div><label for="receiptNote">Nota (facoltativa)</label><input id="receiptNote" type="text" maxlength="300" autocomplete="off"></div></div>
+</div>
+<div class="card receipt-search">
+<h2>Aggiungi ricambi</h2>
+<div class="receipt-fields"><div><label for="receiptQuery">Cerca ricambio</label><input id="receiptQuery" type="search" autocomplete="off" placeholder="Codice, marca o descrizione"></div><div><label for="receiptBrand">Marca</label><select id="receiptBrand"></select></div></div>
+<div id="receiptSearchMsg" class="sub" aria-live="polite"></div><div id="receiptList" class="tx-results"></div>
+<div id="receiptPaging" class="paging" hidden><button id="receiptPrev" type="button">‹ Indietro</button><span id="receiptPage" class="sub"></span><button id="receiptNext" type="button">Avanti ›</button></div>
+</div>
+<div class="results-heading"><h2>Ricambi nel documento</h2><span id="receiptCount" class="sub" aria-live="polite"></span></div>
+<div id="receiptLines" class="results-list"></div>
+<div id="receiptValidation" class="notice warning" role="status" hidden></div>
+<div id="receiptConfirm" class="card receipt-confirm" hidden><h2>Conferma carico</h2><p id="receiptSummary"></p><p class="sub">Tutte le righe saranno registrate insieme. Il server ricontrolla le giacenze prima della scrittura.</p><button id="receiptCommit" type="button" class="primary" disabled>Conferma carico</button></div>
+</div>
+</section>
+</main>
 <script>
 (function(){
 "use strict";
 const API="https://script.google.com/macros/s/AKfycbxbhtVD0Bi8uHI7C4eoRO7CmANSpZGn37SRqEoikje8ChO-fbZfEo7KVZ45p4NM6vAi/exec";
 const MAG_API="https://script.google.com/macros/s/AKfycbzi-jbdc2zLqE00b1cFi0Kz6x9HMeUhHcjjDCupsDmE4lZ6VOrPQfiP5BTYD8rSO5FxXg/exec";
 const KEY="ORVED_AUTH_BRIDGE_TEST_V1", PAGE_SIZE=8, $=id=>document.getElementById(id);
-let token="", data=null, locMap=new Map(), page=0, seq=0, busy=false, authenticated=false, screen="login", storageOK=true, authBusy=false, lastCheck=0, authSerial=0, retryAt=0;
+let role="", token="", data=null, locMap=new Map(), page=0, seq=0, busy=false, authenticated=false, screen="login", storageOK=true, authBusy=false, lastCheck=0, authSerial=0, retryAt=0;
 const tokenValid=t=>typeof t==="string"&&/^[a-f0-9]{64}\.[a-f0-9]{64}$/.test(t);
 const norm=v=>String(v==null?"":v).toLocaleLowerCase("it").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
 const number=v=>Number(v).toLocaleString("it-IT",{maximumFractionDigits:8});
@@ -193,11 +232,11 @@ function deny(r){return r&&r.ok===false&&typeof r.errore==="string"&&r.errore.in
 function clearStock(){
  data=null;locMap=new Map();page=0;show("stockData",false);$("list").textContent="";$("last").textContent="";$("alerts").textContent="";$("q").value="";$("brand").textContent="";$("location").textContent="";$("positive").checked=false;
 }
-function login(reason){seq++;authSerial++;authBusy=false;authenticated=false;token="";busy=false;screen="login";clearStock();clearTransfer();clearHistory();clearReview();show("account",false);show("home",false);show("stock",false);show("transfer",false);show("history",false);show("review",false);show("login",true);$("who").textContent="";$("otp").value="";$("send").disabled=$("verify").disabled=!storageOK;msg("sessionMsg",reason||(!storageOK?"Memoria di sessione non disponibile. Apri la sezione nello stesso browser dell’App.":""),reason||!storageOK?"error":"");}
-function home(r){authenticated=true;lastCheck=Date.now();retryAt=0;screen="home";show("login",false);show("account",true);show("home",true);show("stock",false);show("transfer",false);show("history",false);show("review",false);$("who").textContent=[r.nome,r.ruolo].filter(Boolean).join(" · ");msg("sessionMsg","");}
+function login(reason){seq++;authSerial++;authBusy=false;authenticated=false;token="";role="";busy=false;screen="login";clearStock();clearTransfer();clearHistory();clearReview();clearReceipt();show("receipt",false);show("openReceipt",false);show("account",false);show("home",false);show("stock",false);show("transfer",false);show("history",false);show("review",false);show("login",true);$("who").textContent="";$("otp").value="";$("send").disabled=$("verify").disabled=!storageOK;msg("sessionMsg",reason||(!storageOK?"Memoria di sessione non disponibile. Apri la sezione nello stesso browser dell’App.":""),reason||!storageOK?"error":"");}
+function home(r){authenticated=true;role=r.ruolo||"";show("openReceipt",role==="Amministratore");show("receipt",false);lastCheck=Date.now();retryAt=0;screen="home";show("login",false);show("account",true);show("home",true);show("stock",false);show("transfer",false);show("history",false);show("review",false);$("who").textContent=[r.nome,r.ruolo].filter(Boolean).join(" · ");msg("sessionMsg","");}
 function sessionMatches(t){const s=readSession();return !!s&&s.token===t;}
 async function adoptSession(existing){
- const t=existing.token,req=++authSerial;retryAt=Date.now()+15000;authBusy=true;seq++;authenticated=false;clearStock();clearTransfer();clearHistory();clearReview();show("stock",false);show("transfer",false);show("history",false);show("review",false);show("home",false);show("account",false);show("login",false);msg("sessionMsg","Verifica della sessione…");token=t;
+ const t=existing.token,req=++authSerial;retryAt=Date.now()+15000;authBusy=true;seq++;authenticated=false;role="";clearStock();clearTransfer();clearHistory();clearReview();clearReceipt();show("receipt",false);show("openReceipt",false);show("stock",false);show("transfer",false);show("history",false);show("review",false);show("home",false);show("account",false);show("login",false);msg("sessionMsg","Verifica della sessione…");token=t;
  try{const r=await call("verificasessione",{token:t});if(req!==authSerial||!sessionMatches(t))return;
    if(!r.ok){clearMatching(t);login("Sessione non valida o scaduta. Effettua nuovamente l’accesso.");return;}home(r);
  }catch(_){if(req===authSerial)login("Verifica della sessione non riuscita. Attendi e riprova.");}finally{if(req===authSerial)authBusy=false;}
@@ -214,6 +253,14 @@ async function sync(){
    try{const r=await call("verificasessione",{token:t});if(req!==authSerial||!sessionMatches(t))return;
      if(!r.ok){clearMatching(t);login("Accesso revocato o sessione scaduta.");}else{
        lastCheck=Date.now();
+       if(typeof r.ruolo==="string"){
+         role=r.ruolo;show("openReceipt",role==="Amministratore");
+         $("who").textContent=[r.nome,r.ruolo].filter(Boolean).join(" · ");
+         if(screen==="receipt"&&role!=="Amministratore"){
+           seq++;clearReceipt();$("logout").disabled=false;screen="home";show("receipt",false);show("home",true);
+           msg("sessionMsg","Permessi variati. Il carico è riservato agli amministratori.","warning");
+         }
+       }
        if(screen==="review"&&reviewData&&typeof r.ruolo==="string"&&reviewData.puoValutare!==(r.ruolo==="Amministratore")){
          if(!reviewSending){clearReviewEditor();reviewData.puoValutare=false;reviewCatalog=null;$("reviewAccess").textContent="Consultazione · sola lettura";$("reviewRefresh").disabled=false;renderReview();msg("reviewMsg","Autorizzazioni variate. Aggiorna l’elenco.","warning");}
        }
@@ -408,18 +455,18 @@ function verifyHistory(r){
 function renderHistory(){
  if(!histData||screen!=="history"||!current())return;
  const query=norm($("histQuery").value).split(/\s+/).filter(Boolean),type=$("histType").value,loc=$("histLoc").value;
- const matches=histData.movimenti.filter(m=>(!type||m.tipo===type)&&(!loc||m.origine===loc||m.destinazione===loc)&&query.every(w=>norm([m.codice,m.marca,m.descrizione,m.riferimento,m.operatore,m.id].join(" ")).includes(w)));
+ const matches=histData.movimenti.filter(m=>(!type||m.tipo===type)&&(!loc||m.origine===loc||m.destinazione===loc)&&query.every(w=>norm([m.codice,m.marca,m.descrizione,m.riferimento,m.operatore,m.nomeOperatore,m.fornitore,m.tipoDocumento,m.dataDocumento,m.nota,m.id].join(" ")).includes(w)));
  const pages=Math.max(1,Math.ceil(matches.length/PAGE_SIZE));histPage=Math.max(0,Math.min(histPage,pages-1));
  $("histCount").textContent=matches.length+" di "+histData.movimenti.length+" "+(histData.movimenti.length===1?"movimento":"movimenti");$("histList").textContent="";
  if(!matches.length)$("histList").appendChild(create("div","empty","Nessun movimento con questi filtri."));
  for(const m of matches.slice(histPage*PAGE_SIZE,(histPage+1)*PAGE_SIZE)){
    const card=create("article","result"),head=create("div","hist-top"),top=create("div","result-top"),left=create("div"),right=create("div","qty");
-   head.appendChild(create("span","hist-kind"+(m.tipo==="CONSUMO_INTERVENTO"?" consumo":m.tipo==="TRASFERIMENTO"?" trasferimento":""),histLabel(m.tipo)));head.appendChild(create("span","hist-date",m.dataOra));card.appendChild(head);
+   head.appendChild(create("span","hist-kind"+(m.tipo==="CONSUMO_INTERVENTO"?" consumo":m.tipo==="TRASFERIMENTO"?" trasferimento":m.tipo==="CARICO"?" carico":""),histLabel(m.tipo)));head.appendChild(create("span","hist-date",m.dataOra));card.appendChild(head);
    left.appendChild(create("div","part-desc",[m.marca,m.descrizione].filter(Boolean).join(" — ")||m.codice));left.appendChild(create("div","part-code",m.codice));
    right.appendChild(create("strong","",number(m.quantita)));right.appendChild(create("small","",m.unita||"Unità non indicata"));top.appendChild(left);top.appendChild(right);card.appendChild(top);
    if(m.unitaDaAnagrafica)card.appendChild(create("div","sub","Unità da anagrafica"));
-   card.appendChild(create("div","hist-route",(m.origine||"—")+" → "+(m.destinazione||(m.tipo==="CONSUMO_INTERVENTO"?"Intervento":"—"))));
-   const meta=create("div","hist-meta");if(m.riferimento)meta.appendChild(create("span","","Rif.: "+m.riferimento));if(m.operatore)meta.appendChild(create("span","","Operatore: "+m.operatore));if(meta.children.length)card.appendChild(meta);
+   card.appendChild(create("div","hist-route",(m.origine||(m.tipo==="CARICO"?"Fornitore":"—"))+" → "+(m.destinazione||(m.tipo==="CONSUMO_INTERVENTO"?"Intervento":"—"))));
+   const meta=create("div","hist-meta");if(m.fornitore)meta.appendChild(create("span","","Fornitore: "+m.fornitore));if(m.riferimento)meta.appendChild(create("span","",(m.tipoDocumento||"Rif.")+": "+m.riferimento+(m.dataDocumento?" · "+reviewDate(m.dataDocumento):"")));if(m.operatore)meta.appendChild(create("span","","Operatore: "+reviewUserName(m.nomeOperatore,m.operatore)));if(m.nota)meta.appendChild(create("span","","Nota: "+m.nota));if(meta.children.length)card.appendChild(meta);
    $("histList").appendChild(card);
  }
  show("histPaging",pages>1);$("histPage").textContent=(histPage+1)+" / "+pages;$("histPrev").disabled=histPage===0;$("histNext").disabled=histPage===pages-1;
@@ -431,7 +478,7 @@ async function loadHistory(){
  const r=await call("storicomovimentimagazzinotest",{token:t},MAG_API,45000);if(req!==seq||!sessionMatches(t)||screen!=="history")return;
  if(deny(r)||r.stato==="ACCESSO_NEGATO"){clearMatching(t);login("Sessione terminata. Accedi nuovamente.");return;}
  histData=verifyHistory(r);histData.movimenti.sort((a,b)=>b.istante-a.istante||b.riga-a.riga);
- const types=Array.from(new Set(["VENDITA",...r.movimenti.map(m=>m.tipo)])).sort((a,b)=>histLabel(a).localeCompare(histLabel(b),"it"));
+ const types=Array.from(new Set(["VENDITA","CARICO",...r.movimenti.map(m=>m.tipo)])).sort((a,b)=>histLabel(a).localeCompare(histLabel(b),"it"));
  const locs=Array.from(new Set(r.movimenti.reduce((out,m)=>{if(m.origine)out.push(m.origine);if(m.destinazione)out.push(m.destinazione);return out;},[]))).sort((a,b)=>a.localeCompare(b,"it"));
  fillSelect("histType",types.map(x=>[x,histLabel(x)]),"Tutti i tipi",keepType);fillSelect("histLoc",locs.map(x=>[x,x]),"Tutte le ubicazioni",keepLoc);
  const a=r.anomalie;msg("histAlerts",a.length?(a.length===1?"1 riga storica da verificare, esclusa dai risultati.":a.length+" righe storiche da verificare, escluse dai risultati.")+" "+a.slice(0,5).map(x=>"Riga "+x.riga+": "+x.motivo).join(" ")+(a.length>5?" Altre righe da verificare nel registro.":""):"","warning");
@@ -702,7 +749,216 @@ $("reviewNewCode").oninput=()=>{$("reviewNewCode").value=$("reviewNewCode").valu
 $("reviewPendingFilter").onclick=()=>{if(!current()||reviewItem)return;$("reviewQuery").value="";$("reviewBrand").value="";$("reviewState").value="DA_VERIFICARE";reviewPage=0;renderReview();};
 $("reviewReason").oninput=updateReviewConfirm;$("reviewCommit").onclick=commitReview;
 $("reviewCancel").onclick=()=>{if(reviewSending)return;const wasUncertain=reviewUncertain;clearReviewEditor();$("reviewRefresh").disabled=false;if(wasUncertain)return loadReview();renderReview();};
-window.addEventListener("storage",e=>{if(e.key===KEY||e.key===null)sync();else if(screen==="transfer"&&txUid&&e.key===txStoreKey()&&!txBusy)loadTransfer();});window.addEventListener("focus",sync);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();});
+// V1.31 — carico documentale, con stati caricamento / bozza / invio pendente / esito.
+let receiptUid="",receiptData=null,receiptRows=[],receiptPageNo=0,receiptBusy=false,receiptPending=null,receiptValidated="",receiptTimer;
+const receiptMax=20, receiptStoreKey=()=>"ORVED_MAG_CARICO_PENDING_TEST_V131:"+receiptUid;
+const receiptFieldIds=["receiptSupplier","receiptType","receiptRef","receiptDate","receiptNote"];
+function receiptToday(){
+ return new Intl.DateTimeFormat("it-IT",{timeZone:"Europe/Rome",day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date()).split("/").reverse().join("-");
+}
+function receiptText(s,max,required=true){return typeof s==="string"&&s===s.trim()&&s.length<=max&&(!required||!!s)&&!/[\u0000-\u001f\u007f]/.test(s);}
+function receiptDateOK(s){const n=Date.parse(s+"T00:00:00Z");return /^20\d\d-\d\d-\d\d$/.test(s)&&Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===s;}
+function receiptDocFields(){return {fornitore:$("receiptSupplier").value.trim(),tipo:$("receiptType").value,riferimento:$("receiptRef").value.trim(),data:$("receiptDate").value,nota:$("receiptNote").value.trim()};}
+function receiptDocOK(d){return d&&receiptText(d.fornitore,120)&&["DDT","FATTURA"].includes(d.tipo)&&receiptText(d.riferimento,100)&&receiptDateOK(d.data)&&receiptText(d.nota,300,false);}
+function clearReceipt(){
+ clearTimeout(receiptTimer);receiptUid="";receiptData=null;receiptRows=[];receiptPageNo=0;receiptBusy=false;receiptPending=null;receiptValidated="";
+ for(const id of ["receiptPending","receiptDone","receiptForm","receiptRefresh","receiptConfirm","receiptPaging"])show(id,false);
+ for(const id of ["receiptList","receiptLines","receiptPendingInfo","receiptPendingRows","receiptDoneInfo","receiptSearchMsg","receiptCount","receiptPage","receiptSummary","receiptBrand"])$(id).textContent="";
+ for(const id of [...receiptFieldIds,"receiptQuery"])$(id).value="";
+ $("receiptType").value="DDT";$("receiptDate").value=receiptToday();
+ for(const id of ["receiptBack","receiptRefresh","receiptCheck","receiptRetry","receiptNew","receiptHistory","receiptQuery","receiptBrand",...receiptFieldIds])$(id).disabled=false;
+ $("receiptCommit").disabled=true;
+ msg("receiptMsg","");msg("receiptValidation","");
+}
+function receiptSetBusy(b){
+ receiptBusy=b;
+ for(const id of ["receiptBack","receiptRefresh","receiptCheck","receiptRetry","receiptNew","receiptHistory","receiptQuery","receiptBrand",...receiptFieldIds])$(id).disabled=b;
+ $("logout").disabled=b;
+ for(const r of receiptRows)for(const e of [r.qtyEl,r.locEl,r.removeEl])if(e)e.disabled=b;
+ $("receiptCommit").disabled=b||!receiptValidated;
+}
+function receiptReadPending(){
+ const raw=localStorage.getItem(receiptStoreKey());if(raw===null)return null;
+ const x=JSON.parse(raw);
+ if(!x||!x.payload||! /^[a-f0-9]{32}$/.test(x.payload.idOperazione)||typeof x.payload.documento!=="string")throw Error("Memoria carico non leggibile.");
+ const d=JSON.parse(x.payload.documento);
+ if(!receiptDocOK(d)||!Array.isArray(d.righe)||!d.righe.length||d.righe.length>receiptMax||d.righe.some(r=>!r||!receiptText(r.codice,120)||!receiptText(r.idRicambio,120)||!receiptText(r.unita,40)||! /^[A-Z0-9_-]{1,60}$/.test(r.destinazione)||! /^\d{1,7}(?:\.\d{1,6})?$/.test(r.quantita)||!Number.isFinite(r.prima)))throw Error("Memoria carico non leggibile.");
+ return x;
+}
+function receiptPersist(x){
+ localStorage.setItem(receiptStoreKey(),JSON.stringify(x));
+ const saved=receiptReadPending();
+ if(!saved||saved.payload.idOperazione!==x.payload.idOperazione||saved.payload.documento!==x.payload.documento)throw Error("Conservazione carico non confermata.");
+}
+function receiptDrop(x){
+ const saved=receiptReadPending();
+ if(saved&&saved.payload.idOperazione===x.payload.idOperazione&&saved.payload.documento===x.payload.documento)localStorage.removeItem(receiptStoreKey());
+}
+function receiptShowPending(){
+ const d=JSON.parse(receiptPending.payload.documento);
+ show("receiptForm",false);show("receiptDone",false);show("receiptRefresh",false);show("receiptPending",true);
+ $("receiptPendingInfo").textContent=d.fornitore+" · "+d.tipo+" "+d.riferimento+" · "+reviewDate(d.data);
+ $("receiptPendingRows").textContent="";
+ for(const r of d.righe)$("receiptPendingRows").appendChild(create("div","detail-row",r.codice+" · "+number(Number(r.quantita))+" "+r.unita+" → "+r.destinazione));
+}
+function receiptCentral(l){return activeLoc(l)&&String(l.tipo||"").toUpperCase()==="MAGAZZINO"&&/^[A-Z0-9_-]{1,60}$/.test(l.id);}
+function receiptPartLocs(p){
+ const central=receiptData.ubicazioni.filter(receiptCentral),
+  others=p.giacenze.filter(g=>g.quantita>0&&!receiptData.ubicazioni.some(l=>l.id===g.ubicazione&&activeLoc(l)&&String(l.tipo||"").toUpperCase()==="FURGONE"));
+ if(!others.length)return central;
+ const ids=new Set(others.map(g=>g.ubicazione));
+ return ids.size===1?central.filter(l=>ids.has(l.id)):[];
+}
+function receiptFindPart(r){return receiptData&&receiptData.ricambi.find(p=>p.id===r.id&&p.codice===r.codice);}
+async function loadReceipt(preserve=false){
+ if(!current()||role!=="Amministratore"||busy||txBusy||receiptBusy)return;
+ if(!preserve)clearReceipt();
+ screen="receipt";show("home",false);show("receipt",true);show("receiptForm",false);show("receiptDone",false);show("receiptRefresh",false);receiptSetBusy(true);
+ const t=token,req=++seq;msg("receiptMsg","Verifica amministratore e disponibilità…");
+ try{
+   const i=await call("identitatecnicomagazzinotest",{token:t});if(req!==seq||!sessionMatches(t)||screen!=="receipt")return;
+   if(deny(i)){clearMatching(t);login("Sessione terminata. Accedi nuovamente.");return;}
+   if(!i.ok||i.ambiente!=="TEST"||i.versione!=="1.26"||i.ruolo!=="Amministratore"||!/^[A-Za-z0-9._:-]{1,100}$/.test(i.uid||"")){msg("receiptMsg","Il carico è riservato agli amministratori. Verifica le autorizzazioni e accedi nuovamente.","error");return;}
+   receiptUid=i.uid;
+   const probe=receiptStoreKey()+":probe";localStorage.setItem(probe,"1");localStorage.removeItem(probe);
+   receiptPending=receiptReadPending();
+   if(receiptPending){receiptShowPending();msg("receiptMsg","Carico in attesa di riscontro. Verificalo prima di eseguirne un altro.","warning");return;}
+   const r=await call("giacenzetest",{token:t});if(req!==seq||!sessionMatches(t)||screen!=="receipt")return;
+   if(deny(r)){clearMatching(t);login("Sessione terminata. Accedi nuovamente.");return;}
+   receiptData=validate(r);
+   fillSelect("receiptBrand",Array.from(new Set(r.ricambi.map(p=>p.marca))).sort((a,b)=>a.localeCompare(b,"it")).map(x=>[x,x]),"Tutte le marche",$("receiptBrand").value);
+   show("receiptForm",true);show("receiptRefresh",true);show("receiptPending",false);lastCheck=Date.now();msg("receiptMsg","");
+   renderReceiptRows();renderReceiptSearch();
+ }catch(_){if(req===seq)msg("receiptMsg","Impossibile preparare il carico. Verifica la connessione e la memoria del browser; non è stato inviato alcun movimento.","error");}
+ finally{if(req===seq){receiptSetBusy(false);updateReceipt();if(receiptData&&!receiptPending&&!$("receiptForm").hidden)renderReceiptSearch();}}
+}
+function renderReceiptSearch(){
+ if(!receiptData||screen!=="receipt"||receiptPending)return;
+ const q=norm($("receiptQuery").value).split(/\s+/).filter(Boolean),brand=$("receiptBrand").value,chosen=new Set(receiptRows.map(r=>r.id));
+ const matches=receiptData.ricambi.filter(p=>(!brand||p.marca===brand)&&q.every(w=>norm([p.marca,p.descrizione,p.codice].join(" ")).includes(w)));
+ const pages=Math.max(1,Math.ceil(matches.length/PAGE_SIZE));receiptPageNo=Math.max(0,Math.min(receiptPageNo,pages-1));
+ $("receiptSearchMsg").textContent=matches.length+" ricambi · seleziona per aggiungere";
+ $("receiptList").textContent="";
+ for(const p of matches.slice(receiptPageNo*PAGE_SIZE,(receiptPageNo+1)*PAGE_SIZE)){
+   const btn=create("button","tx-result"),left=create("div"),already=chosen.has(p.id);
+   btn.type="button";left.appendChild(create("strong","",p.marca+" — "+p.descrizione));left.appendChild(create("small","",p.codice));btn.appendChild(left);
+   btn.appendChild(create("span","",already?"Già inserito":"+ Aggiungi"));
+   btn.disabled=already||receiptRows.length>=receiptMax||receiptBusy;
+   btn.onclick=()=>addReceiptRow(p);$("receiptList").appendChild(btn);
+ }
+ if(!matches.length)$("receiptList").appendChild(create("p","sub","Nessun ricambio trovato."));
+ show("receiptPaging",pages>1);$("receiptPage").textContent=(receiptPageNo+1)+" / "+pages;$("receiptPrev").disabled=receiptPageNo===0;$("receiptNext").disabled=receiptPageNo>=pages-1;
+}
+function addReceiptRow(p){
+ if(!current()||role!=="Amministratore"||receiptBusy||receiptPending||receiptRows.length>=receiptMax||receiptRows.some(r=>r.id===p.id))return;
+ const ls=receiptPartLocs(p),known=ls.filter(l=>p.giacenze.some(g=>g.ubicazione===l.id));
+ receiptRows.push({id:p.id,codice:p.codice,qty:"1",loc:ls.length===1?ls[0].id:known.length===1?known[0].id:""});
+ renderReceiptRows();renderReceiptSearch();
+}
+function renderReceiptRows(){
+ $("receiptCount").textContent=receiptRows.length+" / "+receiptMax;$("receiptLines").textContent="";
+ if(!receiptRows.length)$("receiptLines").appendChild(create("div","empty","Nessun ricambio inserito. Seleziona un articolo dal catalogo."));
+ for(const r of receiptRows){
+   const part=receiptFindPart(r),card=create("article","result receipt-line"),head=create("div","result-top"),name=create("div"),remove=create("button","","Rimuovi");
+   remove.type="button";remove.onclick=()=>{if(receiptBusy||receiptPending||!current())return;receiptRows=receiptRows.filter(x=>x!==r);renderReceiptRows();renderReceiptSearch();};r.removeEl=remove;
+   name.appendChild(create("div","part-desc",part?part.marca+" — "+part.descrizione:r.codice));name.appendChild(create("div","part-code",r.codice));head.appendChild(name);head.appendChild(remove);card.appendChild(head);
+   const fields=create("div","receipt-line-fields"),a=create("div"),b=create("div"),qty=create("input"),location=create("select");
+   a.appendChild(create("label","","Quantità"+(part?" ("+part.unita+")":"")));qty.type="text";qty.inputMode="decimal";qty.value=r.qty;qty.setAttribute("aria-label","Quantità "+r.codice);a.appendChild(qty);
+   b.appendChild(create("label","","Destinazione"));location.setAttribute("aria-label","Destinazione "+r.codice);opt(location,"","Scegli ubicazione");
+   const ls=part?receiptPartLocs(part):[];for(const l of ls)opt(location,l.id,txLabel(l));
+   if(!ls.some(l=>l.id===r.loc))r.loc=ls.length===1?ls[0].id:"";
+   location.value=r.loc;b.appendChild(location);fields.appendChild(a);fields.appendChild(b);card.appendChild(fields);
+   const preview=create("div","receipt-balance");card.appendChild(preview);r.qtyEl=qty;r.locEl=location;r.previewEl=preview;
+   qty.oninput=()=>{r.qty=qty.value;updateReceipt();};location.onchange=()=>{r.loc=location.value;updateReceipt();};
+   $("receiptLines").appendChild(card);
+ }
+ updateReceipt();
+}
+function receiptLinePayload(r){
+ const p=receiptFindPart(r),q=r.qty.trim().replace(",",".");
+ if(!p||!receiptPartLocs(p).some(l=>l.id===r.loc)||! /^\d{1,7}(?:\.\d{1,6})?$/.test(q)||Number(q)<=0||Number(q)>1000000||(/^pezz[oi]$/i.test(p.unita)&&!Number.isSafeInteger(Number(q))))return null;
+ const g=p.giacenze.find(x=>x.ubicazione===r.loc),prima=g?g.quantita:0,a=prima+Number(q);
+ if(!Number.isFinite(a)||a>1e9||a<=prima)return null;
+ return {idRicambio:p.id,codice:p.codice,unita:p.unita,destinazione:r.loc,quantita:q,prima};
+}
+function receiptPayload(){
+ const d=receiptDocFields(),righe=receiptRows.map(receiptLinePayload);
+ if(!receiptDocOK(d)||!righe.length||righe.length>receiptMax||righe.some(r=>!r))return null;
+ return {...d,righe};
+}
+function updateReceipt(){
+ receiptValidated="";$("receiptCommit").disabled=true;
+ if(screen!=="receipt"||receiptPending||!receiptData||$("receiptForm").hidden)return;
+ for(const r of receiptRows){
+   const p=receiptFindPart(r),line=receiptLinePayload(r);
+   if(r.previewEl){
+     r.previewEl.textContent=line?"Giacenza "+line.destinazione+": "+number(line.prima)+" → "+number(line.prima+Number(line.quantita))+" "+line.unita:
+       !p?"Articolo non più disponibile: rimuovilo e riprova.":!receiptPartLocs(p).length?"Giacenza in ubicazione non censita, inattiva o multipla: da allineare.":"Seleziona un’ubicazione e una quantità valida.";
+     r.previewEl.className="receipt-balance"+(line?" good":" issue");
+   }
+ }
+ const d=receiptPayload();
+ show("receiptConfirm",!!d);
+ msg("receiptValidation",d?"":!receiptRows.length?"":!receiptDocOK(receiptDocFields())?"Completa i dati del documento.":"Completa tutte le quantità e le destinazioni.","warning");
+ if(!d)return;
+ $("receiptSummary").textContent=d.fornitore+" · "+d.tipo+" "+d.riferimento+" · "+d.righe.length+(d.righe.length===1?" ricambio":" ricambi");
+ if(!receiptBusy&&role==="Amministratore"&&receiptUid){receiptValidated=JSON.stringify(d);$("receiptCommit").disabled=false;}
+}
+async function receiptCommit(){
+ if(!current()||role!=="Amministratore"||receiptBusy||receiptPending||!receiptUid)return;
+ const d=receiptPayload();if(!d||JSON.stringify(d)!==receiptValidated)return;
+ try{
+   const prior=receiptReadPending();if(prior){receiptPending=prior;receiptShowPending();msg("receiptMsg","Esiste un carico in attesa di riscontro.","warning");return;}
+   const x={payload:{idOperazione:newOperationId(),documento:JSON.stringify(d)}};
+   receiptPersist(x);receiptPending=x;receiptShowPending();await receiptSubmit(false);
+ }catch(_){msg("receiptMsg","Impossibile conservare la richiesta. Nessun nuovo invio avviato.","error");}
+}
+async function receiptSubmit(check){
+ if(!current()||role!=="Amministratore"||receiptBusy||!receiptPending||!receiptUid)return;
+ const x=receiptPending,t=token,req=++seq;
+ receiptSetBusy(true);msg("receiptMsg",check?"Verifica del registro…":"Registrazione del carico in corso…");
+ try{
+   const r=await call(check?"verificastatocaricofornitoretest":"caricofornitoretest",{token:t,...x.payload},MAG_API,90000);
+   if(req!==seq||!sessionMatches(t)||screen!=="receipt")return;
+   if(deny(r)||r.stato==="ACCESSO_NEGATO"){clearMatching(t);login("Sessione terminata. Dopo il login verifica il carico in attesa.");return;}
+   if(r.ambiente!=="TEST"||r.versione!=="1.31")throw Error("Risposta non valida.");
+   const d=JSON.parse(x.payload.documento);
+   if(r.ok&&r.stato==="REGISTRATO"&&r.idOperazione===x.payload.idOperazione&&r.righe===d.righe.length){
+     receiptDrop(x);receiptPending=null;receiptRows=[];receiptValidated="";
+     show("receiptPending",false);show("receiptForm",false);show("receiptDone",true);show("receiptRefresh",false);
+     $("receiptDoneInfo").textContent=d.fornitore+" · "+d.tipo+" "+d.riferimento+" · "+r.righe+" ricambi registrati.";
+     msg("receiptMsg",r.messaggio,"ok");
+   }else if(!r.ok&&(r.stato==="RIFIUTATO"||r.stato==="DOCUMENTO_GIA_REGISTRATO")){
+     // Il server ha risposto dopo il controllo del registro e non ha eseguito il nuovo carico.
+     receiptDrop(x);receiptPending=null;show("receiptPending",false);show("receiptForm",!!receiptData);show("receiptRefresh",true);
+     if(!receiptRows.length){
+       $("receiptSupplier").value=d.fornitore;$("receiptType").value=d.tipo;$("receiptRef").value=d.riferimento;$("receiptDate").value=d.data;$("receiptNote").value=d.nota;
+       receiptRows=d.righe.map(line=>({id:line.idRicambio,codice:line.codice,qty:line.quantita,loc:line.destinazione}));
+     }
+     if(receiptData){renderReceiptRows();renderReceiptSearch();}
+     msg("receiptMsg",r.messaggio+" Aggiorna le giacenze prima di una nuova conferma.","warning");
+     receiptData=null;receiptValidated="";show("receiptForm",false);show("receiptConfirm",false);
+   }else{
+     msg("receiptMsg",r.messaggio||"Esito non confermato. Verifica o ripeti lo stesso invio.","warning");
+   }
+ }catch(_){if(req===seq)msg("receiptMsg","Risposta non confermata. Non creare un nuovo carico: verifica o ripeti questa richiesta.","warning");}
+ finally{if(req===seq){receiptSetBusy(false);updateReceipt();}}
+}
+$("openReceipt").onclick=()=>loadReceipt();$("receiptNew").onclick=()=>loadReceipt();
+$("receiptRefresh").onclick=()=>loadReceipt(true);
+$("receiptCommit").onclick=receiptCommit;$("receiptCheck").onclick=()=>receiptSubmit(true);$("receiptRetry").onclick=()=>receiptSubmit(false);
+$("receiptQuery").oninput=()=>{clearTimeout(receiptTimer);receiptTimer=setTimeout(()=>{receiptPageNo=0;renderReceiptSearch();},100);};
+$("receiptBrand").onchange=()=>{receiptPageNo=0;renderReceiptSearch();};
+$("receiptPrev").onclick=()=>{receiptPageNo--;renderReceiptSearch();};$("receiptNext").onclick=()=>{receiptPageNo++;renderReceiptSearch();};
+for(const id of receiptFieldIds){$(id).oninput=updateReceipt;$(id).onchange=updateReceipt;}
+$("receiptBack").onclick=()=>{
+ if(receiptBusy)return;
+ if(!receiptPending&&$("receiptDone").hidden&&(receiptRows.length||$("receiptSupplier").value.trim()||$("receiptRef").value.trim())&&!window.confirm("Abbandonare il carico non ancora registrato? I dati della bozza andranno persi."))return;
+ seq++;clearReceipt();screen="home";show("receipt",false);show("home",true);
+};
+$("receiptHistory").onclick=()=>{if(receiptBusy)return;clearReceipt();show("receipt",false);loadHistory();};
+
+window.addEventListener("storage",e=>{if(e.key===KEY||e.key===null)sync();else if(screen==="transfer"&&txUid&&e.key===txStoreKey()&&!txBusy)loadTransfer();else if(screen==="receipt"&&receiptUid&&e.key===receiptStoreKey()&&!receiptBusy)loadReceipt(true);});window.addEventListener("focus",sync);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();});
 setInterval(()=>{if(!document.hidden)sync();},1000);
 try{sessionStorage.setItem(KEY+":probe","1");sessionStorage.removeItem(KEY+":probe");}catch(_){storageOK=false;}
 const initial=readSession();if(initial)adoptSession(initial);else login();
