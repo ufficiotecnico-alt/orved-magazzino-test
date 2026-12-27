@@ -78,10 +78,11 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 .ret-edit textarea{font:inherit;width:100%;border:1px solid #9aabb7;border-radius:8px;background:#fff;color:var(--ink);padding:10px;min-height:70px;resize:vertical}.ret-confirm{background:#edf5ee;border:1px solid #c5ddca;padding:12px;border-radius:8px;margin-top:12px}.ret-confirm button{width:100%;margin-top:8px}.hist-kind.rettifica{background:#eee9f6;color:#51456c}
 @media(max-width:480px){.ret-summary{gap:5px}.ret-summary>div{padding:7px}.ret-summary b{font-size:17px}.ret-summary .sub{font-size:11px}}
 .tile.min,.min-title{background:#795624}.min-balances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.min-balances>div{background:#f2f5f6;padding:8px;border-radius:6px;overflow-wrap:anywhere}.min-balances strong{display:block;font-size:19px;margin:2px 0}.min-balances .min-deficit{background:#fff1df}.min-short{color:#8e2026;font-weight:bold;font-size:13px}.min-advice{font-size:13px;margin-top:6px;color:#4f3920}.min-title .sub{color:#fff}.min-balances .sub{font-size:12px}
+.loc-title,.tile.loc-tile{background:#38616c;color:white}.loc-title .sub,.tile.loc-tile span{color:inherit}.loc-title h1{color:inherit} #locList .tx-actions{margin-top:10px} #locParts{margin-top:12px}
 </style>
 </head>
 <body><main class="app">
-<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.35</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
+<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.36</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
 <div id="sessionMsg" class="notice" role="status" aria-live="polite">Verifica sessione…</div>
 <section class="card login" id="login" hidden>
 <h1>Accesso tecnico</h1><p class="sub">Usa la stessa email autorizzata per gli interventi.</p>
@@ -100,9 +101,30 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 <button class="tile sale" id="openSale" type="button" hidden><div class="glyph" aria-hidden="true">−</div><strong>Vendita ricambi</strong><span>Uscita da magazzino centrale</span></button>
 <button class="tile ret" id="openRet" type="button" hidden><div class="glyph" aria-hidden="true">≋</div><strong>Rettifica inventariale</strong><span>Confronto giacenza e conteggio fisico</span></button>
 <button class="tile min" id="openMin" type="button"><div class="glyph" aria-hidden="true">↓</div><strong>Scorte minime e reintegro</strong><span id="minHomeCount">Apri per verificare le scorte</span></button>
+<button class="tile loc-tile" id="openLoc" type="button" hidden><div class="glyph" aria-hidden="true">▦</div><strong>Gestione ubicazioni</strong><span>Posizioni, censimento e ricambi</span></button>
 <button class="tile green" id="openHistory" type="button"><div class="glyph" aria-hidden="true">◷</div><strong>Storico movimenti</strong><span>Trasferimenti e ricambi utilizzati</span></button>
 <button class="tile amber" id="openReview" type="button"><div class="glyph" aria-hidden="true">☷</div><strong>Ricambi da valutare</strong><span>Ricambi segnalati nei rapportini</span></button>
 </div></section>
+<section id="locScreen" hidden>
+<div class="toolbar"><button id="locBack" type="button">‹ Magazzino</button><button id="locRefresh" type="button">Aggiorna ubicazioni</button></div>
+<div class="section-title loc-title"><div><h1>Gestione ubicazioni</h1><div class="sub">Amministratori</div></div><div class="sub" id="locLast"></div></div>
+<div id="locMsg" class="notice" role="status" hidden></div>
+<div id="locPendingBox" class="card pending-box" hidden><h2>Operazione da confermare</h2><p id="locPendingInfo" class="sub"></p><div class="tx-actions"><button type="button" id="locCheck">Verifica registrazione</button><button type="button" class="primary" id="locRetry">Ripeti lo stesso invio</button></div></div>
+<div id="locBrowse" hidden>
+<div class="metrics"><div class="metric"><b id="locCountActive">—</b><span class="sub">Attive</span></div><div class="metric"><b id="locCountInactive">—</b><span class="sub">Inattive</span></div><div class="metric"><b id="locCountUnknown">—</b><span class="sub">Non censite</span></div></div>
+<div id="locAlerts" class="notice warning" hidden></div>
+<div class="card filters"><div class="search"><label for="locQuery">Cerca ubicazione</label><input id="locQuery" type="search" placeholder="ID o descrizione"></div><div><label for="locFilter">Stato</label><select id="locFilter"><option value="all">Tutte</option><option value="ATTIVA">Attive</option><option value="INATTIVA">Inattive</option><option value="NON_CENSITA">Non censite</option><option value="DA_VERIFICARE">Da verificare</option></select></div><div><button id="locNew" type="button" class="primary">+ Nuova ubicazione</button></div></div>
+<div class="results-heading"><h2>Ubicazioni</h2><span class="sub" id="locCount"></span></div><div id="locList" class="results-list"></div>
+</div>
+<div id="locDetails" class="card" hidden><div class="tx-selected"><div><h2 id="locDetailName"></h2><p class="sub" id="locDetailInfo"></p></div><button id="locDetailBack" type="button">‹ Elenco</button></div><label for="locPartQuery">Cerca ricambio nell’ubicazione</label><input id="locPartQuery" type="search" placeholder="Codice o descrizione"><div id="locParts" class="results-list"></div><div class="paging" id="locPartPaging" hidden><button id="locPartPrev" type="button">‹ Indietro</button><span id="locPartPage" class="sub"></span><button id="locPartNext" type="button">Avanti ›</button></div></div>
+<div id="locEditor" class="card tx-card" hidden><div class="tx-selected"><h2 id="locEditTitle"></h2><button id="locCancel" type="button">Annulla</button></div>
+<div class="tx-grid"><div><label for="locId">ID ubicazione</label><input id="locId" maxlength="60" placeholder="Es. MAG-10"></div><div><label for="locType">Tipo</label><input id="locType" readonly></div></div>
+<label for="locDescription">Descrizione</label><input id="locDescription" maxlength="160" placeholder="Es. Scaffale A">
+<label for="locState">Stato</label><select id="locState"><option value="SI">Attiva</option><option value="NO">Inattiva</option></select>
+<p class="sub" id="locEditHint"></p><div id="locValidation" class="notice warning" hidden></div>
+<div class="tx-actions"><button type="button" class="primary" id="locSave" disabled>Salva ubicazione</button></div></div>
+</section>
+
 <section id="minScreen" hidden>
 <div class="toolbar"><button id="minBack" type="button">‹ Magazzino</button><button id="minRefresh" type="button">Aggiorna scorte</button></div>
 <div class="section-title min-title"><div><h1>Scorte minime e reintegro</h1><div class="sub">Magazzino complessivo · FURG-01</div></div><div class="sub" id="minLast"></div></div>
@@ -331,11 +353,11 @@ function deny(r){return r&&r.ok===false&&typeof r.errore==="string"&&r.errore.in
 function clearStock(){
  data=null;locMap=new Map();page=0;show("stockData",false);$("list").textContent="";$("last").textContent="";$("alerts").textContent="";$("q").value="";$("brand").textContent="";$("location").textContent="";$("positive").checked=false;
 }
-function login(reason){seq++;authSerial++;authBusy=false;authenticated=false;token="";role="";busy=false;screen="login";clearStock();clearTransfer();clearHistory();clearReview();clearReceipt();clearSale();clearRet();clearMin();$("logout").disabled=false;show("sale",false);show("openSale",false);show("ret",false);show("openRet",false);show("receipt",false);show("openReceipt",false);show("account",false);show("home",false);show("stock",false);show("transfer",false);show("history",false);show("review",false);show("login",true);$("who").textContent="";$("otp").value="";$("send").disabled=$("verify").disabled=!storageOK;msg("sessionMsg",reason||(!storageOK?"Memoria di sessione non disponibile. Apri la sezione nello stesso browser dell’App.":""),reason||!storageOK?"error":"");}
-function home(r){authenticated=true;role=r.ruolo||"";show("openReceipt",role==="Amministratore");show("openSale",role==="Amministratore");show("openRet",role==="Amministratore");show("receipt",false);show("sale",false);show("ret",false);lastCheck=Date.now();retryAt=0;screen="home";show("login",false);show("account",true);show("home",true);show("stock",false);show("transfer",false);show("history",false);show("review",false);$("who").textContent=[r.nome,r.ruolo].filter(Boolean).join(" · ");msg("sessionMsg","");refreshMinHome();}
+function login(reason){seq++;authSerial++;authBusy=false;authenticated=false;token="";role="";busy=false;screen="login";clearStock();clearTransfer();clearHistory();clearReview();clearReceipt();clearSale();clearRet();clearMin();clearLoc();show("openLoc",false);$("logout").disabled=false;show("sale",false);show("openSale",false);show("ret",false);show("openRet",false);show("receipt",false);show("openReceipt",false);show("account",false);show("home",false);show("stock",false);show("transfer",false);show("history",false);show("review",false);show("login",true);$("who").textContent="";$("otp").value="";$("send").disabled=$("verify").disabled=!storageOK;msg("sessionMsg",reason||(!storageOK?"Memoria di sessione non disponibile. Apri la sezione nello stesso browser dell’App.":""),reason||!storageOK?"error":"");}
+function home(r){authenticated=true;role=r.ruolo||"";show("openReceipt",role==="Amministratore");show("openSale",role==="Amministratore");show("openRet",role==="Amministratore");show("openLoc",role==="Amministratore");show("receipt",false);show("sale",false);show("ret",false);lastCheck=Date.now();retryAt=0;screen="home";show("login",false);show("account",true);show("home",true);show("stock",false);show("transfer",false);show("history",false);show("review",false);$("who").textContent=[r.nome,r.ruolo].filter(Boolean).join(" · ");msg("sessionMsg","");refreshMinHome();}
 function sessionMatches(t){const s=readSession();return !!s&&s.token===t;}
 async function adoptSession(existing){
- const t=existing.token,req=++authSerial;retryAt=Date.now()+15000;authBusy=true;seq++;authenticated=false;role="";clearStock();clearTransfer();clearHistory();clearReview();clearReceipt();clearSale();clearRet();clearMin();$("logout").disabled=false;show("sale",false);show("openSale",false);show("ret",false);show("openRet",false);show("receipt",false);show("openReceipt",false);show("stock",false);show("transfer",false);show("history",false);show("review",false);show("home",false);show("account",false);show("login",false);msg("sessionMsg","Verifica della sessione…");token=t;
+ const t=existing.token,req=++authSerial;retryAt=Date.now()+15000;authBusy=true;seq++;authenticated=false;role="";clearStock();clearTransfer();clearHistory();clearReview();clearReceipt();clearSale();clearRet();clearMin();clearLoc();show("openLoc",false);$("logout").disabled=false;show("sale",false);show("openSale",false);show("ret",false);show("openRet",false);show("receipt",false);show("openReceipt",false);show("stock",false);show("transfer",false);show("history",false);show("review",false);show("home",false);show("account",false);show("login",false);msg("sessionMsg","Verifica della sessione…");token=t;
  try{const r=await call("verificasessione",{token:t});if(req!==authSerial||!sessionMatches(t))return;
    if(!r.ok){clearMatching(t);login("Sessione non valida o scaduta. Effettua nuovamente l’accesso.");return;}home(r);
  }catch(_){if(req===authSerial)login("Verifica della sessione non riuscita. Attendi e riprova.");}finally{if(req===authSerial)authBusy=false;}
@@ -353,8 +375,9 @@ async function sync(){
      if(!r.ok){clearMatching(t);login("Accesso revocato o sessione scaduta.");}else{
        lastCheck=Date.now();
        if(typeof r.ruolo==="string"){
-         role=r.ruolo;show("openReceipt",role==="Amministratore");show("openSale",role==="Amministratore");show("openRet",role==="Amministratore");
+         role=r.ruolo;show("openReceipt",role==="Amministratore");show("openSale",role==="Amministratore");show("openRet",role==="Amministratore");show("openLoc",role==="Amministratore");
          $("who").textContent=[r.nome,r.ruolo].filter(Boolean).join(" · ");
+         if(screen==="loc"&&role!=="Amministratore"){seq++;clearLoc();$("logout").disabled=false;screen="home";show("home",true);msg("sessionMsg","Permessi variati. Gestione ubicazioni riservata agli amministratori.","warning");}
          if(screen==="min"&&role!=="Amministratore"&&minUid){seq++;clearMin();$("logout").disabled=false;screen="home";show("home",true);refreshMinHome(true);msg("sessionMsg","Permessi variati. Modifica soglie riservata agli amministratori.","warning");}
          if(screen==="ret"&&role!=="Amministratore"){
            seq++;clearRet();$("logout").disabled=false;screen="home";show("ret",false);show("home",true);refreshMinHome(true);
@@ -1724,7 +1747,124 @@ $("minPrev").onclick=()=>{minPageNo--;renderMin();};$("minNext").onclick=()=>{mi
 $("minCancel").onclick=()=>{if(minBusy)return;minClearEditor();show("minBrowse",true);renderMin();};
 $("minTotalInput").oninput=$("minVanInput").oninput=updateMin;$("minSave").onclick=minCommit;$("minCheck").onclick=()=>minSubmit(true);$("minRetry").onclick=()=>minSubmit(false);
 
-window.addEventListener("storage",e=>{if(e.key===KEY||e.key===null)sync();else if(screen==="transfer"&&txUid&&e.key===txStoreKey()&&!txBusy)loadTransfer();else if(screen==="receipt"&&receiptUid&&(e.key===receiptStoreKey()||e.key===receiptCreationKey())&&!receiptBusy)loadReceipt(true);else if(screen==="sale"&&saleUid&&e.key===saleStoreKey()&&!saleBusy)loadSale(true);else if(screen==="ret"&&retUid&&e.key===retStoreKey()&&!retBusy)loadRet(true);});window.addEventListener("focus",()=>{sync();if(screen==="home")refreshMinHome();});document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();});
+// V1.36 — gestione ubicazioni riservata agli amministratori; la giacenza resta invariata.
+let locRows=[],locUid="",locReady=false,locBusy=false,locPending=null,locEdited=null,locAction="",locReviewed="",locSelected=null,locPageNo=0;
+const locKey=()=>"ORVED_MAG_LOC_PENDING_TEST_V136:"+locUid;
+const locIdOK=v=>typeof v==="string"&&/^[A-Z0-9][A-Z0-9_-]{0,59}$/.test(v);
+function locStateOK(v,required){return v&&["MAGAZZINO","FURGONE"].includes(v.tipo)&&saleText(v.descrizione,160,required)&&typeof v.attiva==="boolean";}
+function locDocOK(d){return d&&locIdOK(d.id)&&locStateOK(d.dopo,true)&&(d.azione==="MODIFICA"?locStateOK(d.prima,false)&&d.prima.tipo===d.dopo.tipo&&(d.prima.descrizione!==d.dopo.descrizione||d.prima.attiva!==d.dopo.attiva):["CREA","CENSISCI"].includes(d.azione)&&d.prima===null&&d.dopo.tipo==="MAGAZZINO"&&d.dopo.attiva&&!/^FURG/.test(d.id));}
+function locStored(){const raw=localStorage.getItem(locKey());if(raw===null)return null;const x=JSON.parse(raw);if(!x||!x.payload||! /^[a-f0-9]{32}$/.test(x.payload.idOperazione)||typeof x.payload.documento!=="string"||!locDocOK(JSON.parse(x.payload.documento)))throw Error("Richiesta non leggibile");return x;}
+function locPersist(x){localStorage.setItem(locKey(),JSON.stringify(x));const r=locStored();if(!r||r.payload.idOperazione!==x.payload.idOperazione||r.payload.documento!==x.payload.documento)throw Error("Memoria non confermata");}
+function locDrop(x){const r=locStored();if(r&&r.payload.idOperazione===x.payload.idOperazione&&r.payload.documento===x.payload.documento)localStorage.removeItem(locKey());}
+function locClearEditor(){locEdited=null;locAction="";locReviewed="";for(const id of ["locId","locType","locDescription","locState"])$(id).value="";$("locEditTitle").textContent=$("locEditHint").textContent="";show("locEditor",false);msg("locValidation","");$("locSave").disabled=true;}
+function clearLoc(){locRows=[];locUid="";locReady=false;locBusy=false;locPending=null;locSelected=null;locPageNo=0;locClearEditor();
+ for(const id of ["locScreen","locBrowse","locDetails","locPendingBox","locPartPaging"])show(id,false);
+ for(const id of ["locList","locParts","locDetailName","locDetailInfo","locPendingInfo","locLast","locCount","locCountActive","locCountInactive","locCountUnknown","locPartPage"])$(id).textContent="";
+ $("locQuery").value=$("locPartQuery").value="";$("locFilter").value="all";msg("locMsg","");msg("locAlerts","");}
+function locSetBusy(v){locBusy=v;for(const id of ["locBack","locRefresh","locCheck","locRetry","locCancel","locDescription"])$(id).disabled=v;$("logout").disabled=v;$("locSave").disabled=v||!locReviewed;$("locNew").disabled=v||!locReady;}
+function locLabel(l){return ({ATTIVA:"Attiva",INATTIVA:"Inattiva",NON_CENSITA:"Non censita",DA_VERIFICARE:"Da verificare"})[l.stato];}
+function locValidate(r){if(!r||!r.ok||r.ambiente!=="TEST"||r.versione!=="1.36"||!Array.isArray(r.ubicazioni)||typeof r.registroPronto!=="boolean")throw Error("Elenco non confermato");
+ for(const l of r.ubicazioni)if(typeof l.id!=="string"||typeof l.descrizione!=="string"||!locLabel(l)||!Number.isInteger(l.righe)||!Number.isInteger(l.positive)||!Array.isArray(l.problemi)||!Array.isArray(l.ricambi)||l.righe!==l.ricambi.length||!["puoModificare","puoCensire","puoDisattivare","puoAttivare"].every(k=>typeof l[k]==="boolean"))throw Error("Ubicazione non valida");
+ return r;
+}
+function locShowPending(){const d=JSON.parse(locPending.payload.documento);locClearEditor();show("locBrowse",false);show("locDetails",false);show("locPendingBox",true);$("locPendingInfo").textContent=d.id+" · "+d.dopo.descrizione+" · "+(d.dopo.attiva?"Attiva":"Inattiva");}
+async function loadLoc(fresh=false){
+ if(!current()||role!=="Amministratore"||locBusy)return;
+ if(!fresh)clearLoc();locClearEditor();locSelected=null;locRows=[];locReady=false;screen="loc";show("home",false);show("locScreen",true);for(const id of ["locBrowse","locDetails","locPendingBox"])show(id,false);locSetBusy(true);
+ const t=token,n=++seq;msg("locMsg","Caricamento ubicazioni…");
+ try{
+  const i=await call("identitatecnicomagazzinotest",{token:t});if(n!==seq||!sessionMatches(t)||screen!=="loc")return;
+  if(deny(i)){clearMatching(t);login("Sessione terminata. Accedi nuovamente.");return;}
+  if(!i.ok||i.ambiente!=="TEST"||i.versione!=="1.26"||i.ruolo!=="Amministratore"||!/^[A-Za-z0-9._:-]{1,100}$/.test(i.uid||""))throw Error("Identità non confermata");
+  locUid=i.uid;locPending=locStored();
+  if(locPending){locShowPending();msg("locMsg","Operazione in attesa di riscontro. Verificala prima di modificarne altre.","warning");return;}
+  const raw=await call("elencoubicazionimagazzinotest",{token:t},MAG_API);if(n!==seq||!sessionMatches(t)||screen!=="loc")return;
+  if(deny(raw)||raw.stato==="ACCESSO_NEGATO"){clearMatching(t);login("Sessione terminata. Accedi nuovamente.");return;}
+  const r=locValidate(raw);locRows=r.ubicazioni;locReady=r.registroPronto;
+  for(const [id,state] of [["locCountActive","ATTIVA"],["locCountInactive","INATTIVA"],["locCountUnknown","NON_CENSITA"]])$(id).textContent=String(locRows.filter(l=>l.stato===state).length);
+  $("locLast").textContent="Aggiornato "+minTime(r.aggiornato);
+  const a=[];if(!locReady)a.push("Storico ubicazioni non inizializzato: sola consultazione.");
+  const non=locRows.filter(l=>l.stato==="NON_CENSITA");if(non.length)a.push(non.reduce((s,l)=>s+l.righe,0)+" righe di giacenza in ubicazioni non censite. Censire una ubicazione non cambia le giacenze.");
+  const issues=locRows.filter(l=>l.problemi.length);if(issues.length)a.push(issues.length+" ubicazioni con dati da verificare.");
+  msg("locAlerts",a.join(" "),"warning");show("locBrowse",true);msg("locMsg","");renderLoc();
+ }catch(_){if(n===seq)msg("locMsg","Impossibile leggere le ubicazioni o verificare una richiesta in sospeso. Aggiorna e riprova.","error");}
+ finally{if(n===seq)locSetBusy(false);}
+}
+function renderLoc(){
+ if(screen!=="loc"||!locUid)return;
+ const q=norm($("locQuery").value),f=$("locFilter").value,rows=locRows.filter(l=>(f==="all"||l.stato===f)&&norm([l.id,l.descrizione,l.tipo].join(" ")).includes(q));
+ $("locCount").textContent=rows.length+" di "+locRows.length;$("locList").textContent="";
+ if(!rows.length)$("locList").appendChild(create("div","empty","Nessuna ubicazione con questi filtri."));
+ for(const l of rows){
+  const card=create("article","result"),top=create("div","result-top"),left=create("div");
+  left.appendChild(create("div","part-desc",l.id||"ID non indicato"));left.appendChild(create("div","sub",l.descrizione||"Descrizione non disponibile"));top.appendChild(left);
+  top.appendChild(create("span","chip",locLabel(l)));card.appendChild(top);
+  card.appendChild(create("div","sub",[l.tipo==="FURGONE"?"Furgone":l.tipo==="MAGAZZINO"?"Magazzino centrale":"Tipo non definito",l.righe+" righe di giacenza",l.positive+" con quantità positiva"].join(" · ")));
+  if(l.problemi.length)card.appendChild(create("div","notice warning",l.problemi.join(" ")));
+  const actions=create("div","tx-actions"),details=create("button","","Consulta ricambi");details.type="button";details.onclick=()=>locDetail(l);actions.appendChild(details);
+  if(locReady&&(l.puoModificare||l.puoCensire)){const b=create("button","",l.puoCensire?"Censisci ubicazione":"Modifica");b.type="button";b.onclick=()=>locEdit(l.puoCensire?"CENSISCI":"MODIFICA",l);actions.appendChild(b);}
+  else if(l.stato==="NON_CENSITA")card.appendChild(create("div","sub","Controllo manuale necessario."));
+  card.appendChild(actions);$("locList").appendChild(card);
+ }
+}
+function locDetail(l){if(!current()||role!=="Amministratore"||locBusy||locPending)return;locSelected=l;locPageNo=0;$("locPartQuery").value="";$("locDetailName").textContent=(l.id||"ID non indicato")+" — "+(l.descrizione||locLabel(l));$("locDetailInfo").textContent=l.righe+" righe · "+l.positive+" con quantità positiva";show("locBrowse",false);show("locDetails",true);renderLocParts();}
+function renderLocParts(){if(!locSelected)return;const q=norm($("locPartQuery").value),items=locSelected.ricambi.filter(p=>norm([p.codice,p.marca,p.descrizione].join(" ")).includes(q)),pages=Math.max(1,Math.ceil(items.length/20));
+ locPageNo=Math.max(0,Math.min(locPageNo,pages-1));$("locParts").textContent="";
+ for(const p of items.slice(locPageNo*20,(locPageNo+1)*20)){
+  const card=create("div","result"),top=create("div","result-top"),left=create("div");left.appendChild(create("strong","",([p.marca,p.descrizione].filter(Boolean).join(" — ")||"Ricambio non identificato")));left.appendChild(create("div","part-code",p.codice||"Codice non indicato"));top.appendChild(left);top.appendChild(create("strong","",p.quantita===null?"Da verificare":number(p.quantita)+" "+p.unita));card.appendChild(top);
+  if(!p.attivo||p.problemi.length)card.appendChild(create("div","sub",(!p.attivo?"Ricambio inattivo o non identificato. ":"")+p.problemi.join(" · ")));$("locParts").appendChild(card);
+ }
+ if(!items.length)$("locParts").appendChild(create("div","empty","Nessun ricambio con questi filtri."));
+ show("locPartPaging",pages>1);$("locPartPage").textContent=(locPageNo+1)+" / "+pages;$("locPartPrev").disabled=locPageNo===0;$("locPartNext").disabled=locPageNo>=pages-1;
+}
+function locEdit(action,l=null){
+ if(!current()||role!=="Amministratore"||!locReady||!locUid||locBusy||locPending)return;
+ if(action==="MODIFICA"&&(!l||!l.puoModificare)||action==="CENSISCI"&&(!l||!l.puoCensire))return;
+ locEdited=l;locAction=action;show("locBrowse",false);show("locEditor",true);
+ $("locEditTitle").textContent=action==="CREA"?"Nuova ubicazione":action==="CENSISCI"?"Censisci ubicazione":"Modifica ubicazione";
+ $("locId").value=l?l.id:"";$("locId").readOnly=action!=="CREA";$("locType").value=action==="MODIFICA"?l.tipo:"MAGAZZINO";
+ $("locDescription").value=l?l.descrizione:"";$("locState").value=action==="MODIFICA"&&!l.attiva?"NO":"SI";
+ $("locState").disabled=action!=="MODIFICA"||(!l.puoAttivare&&!l.puoDisattivare);
+ $("locEditHint").textContent=action==="CENSISCI"?"L’ID coincide con quello già registrato nelle giacenze. Le quantità non cambiano.":action==="CREA"?"Nuova ubicazione centrale, senza giacenze.":$("locState").disabled?"Stato protetto: furgone, giacenze presenti o dati da verificare. Puoi modificare solo la descrizione.":"ID e tipo invariati. Nessuna movimentazione.";
+ updateLoc();
+}
+function locPayload(){if(!locAction)return null;const l=locEdited,id=$("locId").value.trim().toUpperCase();return {id,azione:locAction,prima:locAction==="MODIFICA"?{tipo:l.tipo,descrizione:l.descrizione,attiva:l.attiva}:null,dopo:{tipo:$("locType").value,descrizione:$("locDescription").value.trim(),attiva:$("locState").value==="SI"}};}
+function updateLoc(){locReviewed="";$("locSave").disabled=true;const d=locPayload();if(!d)return;
+ if(!locIdOK(d.id)||!saleText(d.dopo.descrizione,160)){msg("locValidation","Inserisci un ID valido (lettere, numeri, trattini o underscore) e una descrizione.","warning");return;}
+ if(locAction==="CREA"&&(locRows.some(l=>l.id===d.id)||/^FURG/.test(d.id))){msg("locValidation","ID già utilizzato o riservato. Per un ID esistente usa Censisci.","warning");return;}
+ msg("locValidation","");if(locDocOK(d)&&!locBusy){locReviewed=JSON.stringify(d);$("locSave").disabled=false;}
+}
+async function locCommit(){
+ if(!current()||role!=="Amministratore"||locBusy||locPending||!locUid||!locReady)return;
+ const d=locPayload();if(!locDocOK(d)||JSON.stringify(d)!==locReviewed)return;
+ try{const old=locStored();if(old){locPending=old;locShowPending();return;}const x={payload:{idOperazione:newOperationId(),documento:JSON.stringify(d)}};locPersist(x);locPending=x;locShowPending();await locSubmit(false);}
+ catch(_){msg("locMsg","Impossibile conservare la richiesta. Nessun nuovo invio avviato.","error");}
+}
+async function locSubmit(check){
+ if(!current()||role!=="Amministratore"||!locUid||!locPending||locBusy)return;const t=token,n=++seq,x=locPending,d=JSON.parse(x.payload.documento);locSetBusy(true);msg("locMsg",check?"Verifica dello storico…":"Salvataggio ubicazione…");
+ let refresh=false,notice="",kind="";
+ try{
+  const r=await call(check?"verificastatoubicazionetest":"registraubicazionetest",{token:t,...x.payload},MAG_API,90000);
+  if(n!==seq||!sessionMatches(t)||screen!=="loc")return;
+  if(deny(r)||r.stato==="ACCESSO_NEGATO"){clearMatching(t);login("Sessione terminata. Dopo il login verifica l’operazione in attesa.");return;}
+  if(r.ambiente!=="TEST"||r.versione!=="1.36")throw Error("Risposta non valida");
+  if(r.ok&&r.stato==="REGISTRATO"&&r.idOperazione===x.payload.idOperazione&&r.id===d.id&&r.azione===d.azione&&r.dopo&&["tipo","descrizione","attiva"].every(k=>r.dopo[k]===d.dopo[k])){locDrop(x);locPending=null;refresh=true;notice=r.messaggio;kind="ok";}
+  else if(!check&&!r.ok&&r.stato==="RIFIUTATO"){locDrop(x);locPending=null;refresh=true;notice=r.messaggio+" Aggiorna i dati prima di riprovare.";kind="warning";}
+  else msg("locMsg",r.messaggio||"Esito non confermato. Verifica o ripeti lo stesso invio.","warning");
+ }catch(_){if(n===seq)msg("locMsg","Risposta non confermata. Verifica o ripeti la stessa richiesta.","warning");}
+ finally{if(n===seq)locSetBusy(false);}
+ if(refresh&&n===seq){minHomeAt=0;await loadLoc(true);if(current()&&screen==="loc"&&locRows.length)msg("locMsg",notice,kind);}
+}
+$("openLoc").onclick=()=>loadLoc();$("locRefresh").onclick=()=>loadLoc(true);
+$("locBack").onclick=()=>{if(locBusy)return;seq++;clearLoc();screen="home";show("home",true);refreshMinHome(true);};
+$("locQuery").oninput=$("locFilter").onchange=renderLoc;$("locNew").onclick=()=>locEdit("CREA");
+$("locDetailBack").onclick=()=>{locSelected=null;show("locDetails",false);show("locBrowse",true);};
+$("locPartQuery").oninput=()=>{locPageNo=0;renderLocParts();};$("locPartPrev").onclick=()=>{locPageNo--;renderLocParts();};$("locPartNext").onclick=()=>{locPageNo++;renderLocParts();};
+$("locCancel").onclick=()=>{if(locBusy)return;locClearEditor();show("locBrowse",true);};
+$("locId").oninput=$("locDescription").oninput=$("locState").onchange=updateLoc;
+$("locSave").onclick=locCommit;$("locCheck").onclick=()=>locSubmit(true);$("locRetry").onclick=()=>locSubmit(false);
+
+window.addEventListener("storage",e=>{if(e.key===KEY||e.key===null)sync();else if(screen==="transfer"&&txUid&&e.key===txStoreKey()&&!txBusy)loadTransfer();else if(screen==="receipt"&&receiptUid&&(e.key===receiptStoreKey()||e.key===receiptCreationKey())&&!receiptBusy)loadReceipt(true);else if(screen==="sale"&&saleUid&&e.key===saleStoreKey()&&!saleBusy)loadSale(true);else if(screen==="ret"&&retUid&&e.key===retStoreKey()&&!retBusy)loadRet(true);else if(screen==="loc"&&locUid&&e.key===locKey()&&!locBusy)loadLoc(true);});window.addEventListener("focus",()=>{sync();if(screen==="home")refreshMinHome();});document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();});
 setInterval(()=>{if(!document.hidden)sync();},1000);
 try{sessionStorage.setItem(KEY+":probe","1");sessionStorage.removeItem(KEY+":probe");}catch(_){storageOK=false;}
 const initial=readSession();if(initial)adoptSession(initial);else login();
