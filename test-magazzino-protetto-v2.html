@@ -89,10 +89,12 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 .multi-line{padding:10px 12px}.multi-line-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;align-items:center;margin-top:8px}.multi-preview{font-size:13px;overflow-wrap:anywhere}.multi-preview.good{color:#245b37}.multi-preview.issue{color:#8e2026}
 .multi-confirm{margin-top:12px;background:#edf5ee;border-color:#c5ddca;padding:15px}.multi-confirm button{width:100%;margin-top:10px}.multi-confirm p{margin-top:6px}#txPendingLines{margin:8px 0;max-height:210px;overflow:auto}#txPendingLines:empty{display:none}#multiDoneRef{overflow-wrap:anywhere}.history-group{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.history-group[hidden]{display:none}.hist-ref{padding:0;min-height:0;border:0;background:transparent;color:inherit;text-decoration:underline;font:inherit;cursor:pointer}.hist-tech{margin-top:8px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}.hist-tech summary{cursor:pointer;width:fit-content}.hist-tech div{margin-top:6px}
 @media(max-width:480px){.multi-pick-right{flex-direction:column;align-items:end;gap:4px}.multi-pick-right button,.multi-line button{font-size:13px;padding:8px}.multi-line-fields{grid-template-columns:1fr 1.25fr;gap:8px}.multi-toolbar button{font-size:13px}.multi-source{padding:12px}}
+.inv-controls,.inv-confirm{margin:12px 0;padding:16px}.inv-controls .tx-grid{margin-top:12px}.inv-controls p{margin-top:10px}.inv-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.inv-stats>div{background:white;border:1px solid var(--line);border-radius:10px;padding:12px}.inv-stats b,.inv-stats span{display:block}.inv-stats b{font-size:23px}.inv-stats span{font-size:13px;color:var(--muted)}.inv-row{padding:12px 14px}.inv-fields{display:grid;grid-template-columns:minmax(90px,1fr) minmax(100px,1fr) minmax(90px,1fr);gap:10px;align-items:end;margin-top:8px}.inv-fields strong{display:block;font-size:16px}.inv-fields input{min-width:0;width:100%;padding:8px}.inv-fields label{font-size:12px}.inv-preview{font-weight:bold;font-size:13px;overflow-wrap:anywhere;padding:8px 0;color:var(--muted)}.inv-preview.diff,.inv-preview.issue{color:#982b2a}.inv-preview.good{color:#245b37}.inv-confirm #invCommit{width:100%;margin-top:12px}.inv-confirm #invConfirm{margin-top:12px;padding:12px;background:#edf5ee;border-radius:8px}.inv-controls select{width:100%}#invDoneRef{overflow-wrap:anywhere}
+@media(max-width:500px){.inv-fields{grid-template-columns:1fr 1fr}.inv-preview{grid-column:1/-1;padding:2px 0}.inv-stats{gap:5px}.inv-stats>div{padding:8px}.inv-stats span{font-size:12px}.inv-row{padding:10px}}
 </style>
 </head>
 <body><main class="app">
-<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.38a</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
+<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.39</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
 <div id="sessionMsg" class="notice" role="status" aria-live="polite">Verifica sessione…</div>
 <section class="card login" id="login" hidden>
 <h1>Accesso tecnico</h1><p class="sub">Usa la stessa email autorizzata per gli interventi.</p>
@@ -110,6 +112,7 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 <button class="tile receipt" id="openReceipt" type="button" hidden><div class="glyph" aria-hidden="true">＋</div><strong>Carico da fornitore</strong><span>DDT e fatture · più ricambi</span></button>
 <button class="tile sale" id="openSale" type="button" hidden><div class="glyph" aria-hidden="true">−</div><strong>Vendita ricambi</strong><span>Uscita da magazzino centrale</span></button>
 <button class="tile ret" id="openRet" type="button" hidden><div class="glyph" aria-hidden="true">≋</div><strong>Rettifica inventariale</strong><span>Confronto giacenza e conteggio fisico</span></button>
+<button class="tile ret" id="openInv" type="button" hidden><div class="glyph" aria-hidden="true">☷</div><strong>Inventario per ubicazione</strong><span>Conteggio e rettifiche multiple</span></button>
 <button class="tile min" id="openMin" type="button"><div class="glyph" aria-hidden="true">↓</div><strong>Scorte minime e reintegro</strong><span id="minHomeCount">Apri per verificare le scorte</span></button>
 <button class="tile cat-tile" id="openCat" type="button" hidden><div class="glyph" aria-hidden="true">▤</div><strong>Gestione anagrafica ricambi</strong><span>Nuovi ricambi, modifica e stato</span></button>
 <button class="tile loc-tile" id="openLoc" type="button" hidden><div class="glyph" aria-hidden="true">▦</div><strong>Gestione ubicazioni</strong><span>Posizioni, censimento e ricambi</span></button>
@@ -387,6 +390,31 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 </div>
 <div id="retDone" class="card" hidden><h2>Rettifica completata</h2><p class="sub" id="retDoneInfo"></p><div class="tx-actions"><button type="button" class="primary" id="retNew">Nuova rettifica</button><button type="button" id="retHistory">Consulta storico</button></div></div>
 </section>
+<section id="invScreen" hidden>
+<div class="toolbar"><button id="invBack" type="button">‹ Magazzino</button><button id="invRefresh" type="button" hidden>Aggiorna giacenze</button></div>
+<div class="section-title ret-title"><div><h1>Inventario per ubicazione</h1><div class="sub">Conteggio fisico · Amministratori</div></div></div>
+<div id="invMsg" class="notice" role="status" aria-live="polite" hidden></div>
+<div id="invPending" class="card pending-box" hidden><h2>Inventario da confermare</h2><p id="invPendingInfo"></p><p class="sub">La richiesta è conservata su questo browser. Verifica il registro o ripeti lo stesso invio.</p><div class="tx-actions"><button type="button" id="invCheck">Verifica inventario</button><button class="primary" type="button" id="invRetry">Ripeti lo stesso invio</button></div></div>
+<div id="invEditor" hidden>
+<div class="card inv-controls">
+<label for="invLoc">Ubicazione</label><select id="invLoc"></select>
+<div id="invFilters" hidden><div class="tx-grid"><div><label for="invQuery">Cerca ricambio</label><input id="invQuery" type="search" placeholder="Marca, descrizione o codice" autocomplete="off"></div><div><label for="invFilter">Stato</label><select id="invFilter"><option value="all">Tutti</option><option value="todo">Da conteggiare</option><option value="diff">Con differenze</option><option value="ok">Senza differenze</option></select></div></div>
+<p class="sub">Compila soltanto i ricambi effettivamente contati. Campo vuoto = non conteggiato; 0 = nessun pezzo presente.</p></div>
+</div>
+<div id="invCountPanel" hidden>
+<div class="inv-stats"><div><b id="invTotal">0</b><span>Ricambi registrati</span></div><div><b id="invCounted">0</b><span>Conteggiati</span></div><div><b id="invDiff">0</b><span>Da rettificare</span></div></div>
+<div class="results-heading"><h2>Ricambi</h2><span class="sub" id="invShown"></span></div>
+<div id="invList" class="results-list"></div>
+<p class="sub">Per un ricambio fisicamente presente ma senza riga di giacenza in questa ubicazione, usa Rettifica inventariale singola.</p>
+<div class="card inv-confirm">
+<label for="invReason">Motivazione (obbligatoria per registrare le differenze)</label><textarea id="invReason" rows="2" maxlength="300" placeholder="Es. conteggio fisico periodico"></textarea>
+<div id="invValidation" class="notice warning" role="status" aria-live="polite" hidden></div>
+<div id="invConfirm" hidden><h2>Conferma inventario</h2><p id="invSummary"></p><p class="sub">Le differenze saranno registrate insieme; nessuna modifica alle righe non conteggiate. Il server ricontrolla tutte le righe conteggiate.</p><button class="primary" id="invCommit" type="button" disabled>Conferma inventario</button></div>
+</div>
+</div>
+</div>
+<div id="invDone" class="card" hidden><h2>Inventario completato</h2><p id="invDoneInfo"></p><p id="invDoneRef" class="sub"></p><div id="invDoneTech"></div><div class="tx-actions"><button class="primary" type="button" id="invNew">Nuovo inventario</button><button type="button" id="invHistory">Consulta storico</button></div></div>
+</section>
 </main>
 <script>
 (function(){
@@ -412,11 +440,11 @@ function deny(r){return r&&r.ok===false&&typeof r.errore==="string"&&r.errore.in
 function clearStock(){
  data=null;locMap=new Map();page=0;show("stockData",false);$("list").textContent="";$("last").textContent="";$("alerts").textContent="";$("q").value="";$("brand").textContent="";$("location").textContent="";$("positive").checked=false;
 }
-function login(reason){seq++;authSerial++;authBusy=false;authenticated=false;token="";role="";busy=false;screen="login";clearStock();clearTransfer();clearHistory();clearReview();clearReceipt();clearSale();clearRet();clearMin();clearLoc();clearCat();show("openCat",false);show("openLoc",false);$("logout").disabled=false;show("sale",false);show("openSale",false);show("ret",false);show("openRet",false);show("receipt",false);show("openReceipt",false);show("account",false);show("home",false);show("stock",false);show("transfer",false);show("history",false);show("review",false);show("login",true);$("who").textContent="";$("otp").value="";$("send").disabled=$("verify").disabled=!storageOK;msg("sessionMsg",reason||(!storageOK?"Memoria di sessione non disponibile. Apri la sezione nello stesso browser dell’App.":""),reason||!storageOK?"error":"");}
-function home(r){authenticated=true;role=r.ruolo||"";show("openReceipt",role==="Amministratore");show("openSale",role==="Amministratore");show("openRet",role==="Amministratore");show("openLoc",role==="Amministratore");show("openCat",role==="Amministratore");show("receipt",false);show("sale",false);show("ret",false);lastCheck=Date.now();retryAt=0;screen="home";show("login",false);show("account",true);show("home",true);show("stock",false);show("transfer",false);show("history",false);show("review",false);$("who").textContent=[r.nome,r.ruolo].filter(Boolean).join(" · ");msg("sessionMsg","");refreshMinHome();}
+function login(reason){seq++;authSerial++;authBusy=false;authenticated=false;token="";role="";busy=false;screen="login";clearStock();clearTransfer();clearHistory();clearReview();clearReceipt();clearSale();clearRet();clearMin();clearLoc();clearCat();clearInv();show("openInv",false);show("openCat",false);show("openLoc",false);$("logout").disabled=false;show("sale",false);show("openSale",false);show("ret",false);show("openRet",false);show("receipt",false);show("openReceipt",false);show("account",false);show("home",false);show("stock",false);show("transfer",false);show("history",false);show("review",false);show("login",true);$("who").textContent="";$("otp").value="";$("send").disabled=$("verify").disabled=!storageOK;msg("sessionMsg",reason||(!storageOK?"Memoria di sessione non disponibile. Apri la sezione nello stesso browser dell’App.":""),reason||!storageOK?"error":"");}
+function home(r){authenticated=true;role=r.ruolo||"";show("openReceipt",role==="Amministratore");show("openSale",role==="Amministratore");show("openRet",role==="Amministratore");show("openInv",role==="Amministratore");show("openLoc",role==="Amministratore");show("openCat",role==="Amministratore");show("receipt",false);show("sale",false);show("ret",false);lastCheck=Date.now();retryAt=0;screen="home";show("login",false);show("account",true);show("home",true);show("stock",false);show("transfer",false);show("history",false);show("review",false);$("who").textContent=[r.nome,r.ruolo].filter(Boolean).join(" · ");msg("sessionMsg","");refreshMinHome();}
 function sessionMatches(t){const s=readSession();return !!s&&s.token===t;}
 async function adoptSession(existing){
- const t=existing.token,req=++authSerial;retryAt=Date.now()+15000;authBusy=true;seq++;authenticated=false;role="";clearStock();clearTransfer();clearHistory();clearReview();clearReceipt();clearSale();clearRet();clearMin();clearLoc();clearCat();show("openCat",false);show("openLoc",false);$("logout").disabled=false;show("sale",false);show("openSale",false);show("ret",false);show("openRet",false);show("receipt",false);show("openReceipt",false);show("stock",false);show("transfer",false);show("history",false);show("review",false);show("home",false);show("account",false);show("login",false);msg("sessionMsg","Verifica della sessione…");token=t;
+ const t=existing.token,req=++authSerial;retryAt=Date.now()+15000;authBusy=true;seq++;authenticated=false;role="";clearStock();clearTransfer();clearHistory();clearReview();clearReceipt();clearSale();clearRet();clearMin();clearLoc();clearCat();clearInv();show("openInv",false);show("openCat",false);show("openLoc",false);$("logout").disabled=false;show("sale",false);show("openSale",false);show("ret",false);show("openRet",false);show("receipt",false);show("openReceipt",false);show("stock",false);show("transfer",false);show("history",false);show("review",false);show("home",false);show("account",false);show("login",false);msg("sessionMsg","Verifica della sessione…");token=t;
  try{const r=await call("verificasessione",{token:t});if(req!==authSerial||!sessionMatches(t))return;
    if(!r.ok){clearMatching(t);login("Sessione non valida o scaduta. Effettua nuovamente l’accesso.");return;}home(r);
  }catch(_){if(req===authSerial)login("Verifica della sessione non riuscita. Attendi e riprova.");}finally{if(req===authSerial)authBusy=false;}
@@ -434,8 +462,9 @@ async function sync(){
      if(!r.ok){clearMatching(t);login("Accesso revocato o sessione scaduta.");}else{
        lastCheck=Date.now();
        if(typeof r.ruolo==="string"){
-         role=r.ruolo;show("openReceipt",role==="Amministratore");show("openSale",role==="Amministratore");show("openRet",role==="Amministratore");show("openLoc",role==="Amministratore");show("openCat",role==="Amministratore");
+         role=r.ruolo;show("openReceipt",role==="Amministratore");show("openSale",role==="Amministratore");show("openRet",role==="Amministratore");show("openInv",role==="Amministratore");show("openLoc",role==="Amministratore");show("openCat",role==="Amministratore");
          $("who").textContent=[r.nome,r.ruolo].filter(Boolean).join(" · ");
+         if(screen==="inv"&&role!=="Amministratore"){seq++;clearInv();$("logout").disabled=false;screen="home";show("home",true);msg("sessionMsg","Permessi variati. Inventario riservato agli amministratori.","warning");}
          if(screen==="cat"&&role!=="Amministratore"){seq++;clearCat();$("logout").disabled=false;screen="home";show("home",true);msg("sessionMsg","Permessi variati. Anagrafica riservata agli amministratori.","warning");}
          if(screen==="loc"&&role!=="Amministratore"){seq++;clearLoc();$("logout").disabled=false;screen="home";show("home",true);msg("sessionMsg","Permessi variati. Gestione ubicazioni riservata agli amministratori.","warning");}
          if(screen==="min"&&role!=="Amministratore"&&minUid){seq++;clearMin();$("logout").disabled=false;screen="home";show("home",true);refreshMinHome(true);msg("sessionMsg","Permessi variati. Modifica soglie riservata agli amministratori.","warning");}
@@ -652,13 +681,16 @@ $("openStock").onclick=loadStock;$("refresh").onclick=loadStock;$("back").onclic
 let histData=null,histPage=0,histTimer,histGroupRef="";
 function isMultiRef(ref){return /^MULTI38-[a-f0-9]{32}$/.test(ref);}
 function shortMultiRef(ref){return isMultiRef(ref)?"TM-"+ref.slice(8,16).toUpperCase():ref;}
+function isInvRef(ref){return /^INV39-[a-f0-9]{32}$/.test(ref);}
+function shortGroupRef(ref){return isInvRef(ref)?"INV-"+ref.slice(6,14).toUpperCase():shortMultiRef(ref);}
+function histGroupMovement(m){return m.tipo==="TRASFERIMENTO"&&isMultiRef(m.riferimento)||m.tipo==="RETTIFICA"&&isInvRef(m.riferimento);}
 function multiRefDetails(ref){
  const details=create("details","hist-tech");
  details.appendChild(create("summary","","Dettagli tecnici"));
  details.appendChild(create("div","","Riferimento completo: "+ref));return details;
 }
 function setHistGroup(ref){
- histGroupRef=isMultiRef(ref)?ref:"";histPage=0;
+ histGroupRef=isMultiRef(ref)||isInvRef(ref)?ref:"";histPage=0;
  $("histQuery").value="";$("histType").value="";$("histLoc").value="";
  renderHistory();
 }
@@ -682,23 +714,23 @@ function verifyHistory(r){
 function renderHistory(){
  if(!histData||screen!=="history"||!current())return;
  const query=norm($("histQuery").value).split(/\s+/).filter(Boolean),type=$("histType").value,loc=$("histLoc").value;
- show("histGroup",Boolean(histGroupRef));$("histGroupLabel").textContent=histGroupRef?"Trasferimento selezionato · "+shortMultiRef(histGroupRef):"";
- const matches=histData.movimenti.filter(m=>(!histGroupRef||(m.tipo==="TRASFERIMENTO"&&m.riferimento===histGroupRef))&&(!type||m.tipo===type)&&(!loc||m.origine===loc||m.destinazione===loc)&&query.every(w=>norm([m.codice,m.marca,m.descrizione,m.riferimento,shortMultiRef(m.riferimento),m.operatore,m.nomeOperatore,m.fornitore,m.cliente,m.tipoDocumento,m.dataDocumento,m.nota,m.motivo,m.id].join(" ")).includes(w)));
+ show("histGroup",Boolean(histGroupRef));$("histGroupLabel").textContent=histGroupRef?(isInvRef(histGroupRef)?"Inventario selezionato · ":"Trasferimento selezionato · ")+shortGroupRef(histGroupRef):"";
+ const matches=histData.movimenti.filter(m=>(!histGroupRef||(histGroupMovement(m)&&m.riferimento===histGroupRef))&&(!type||m.tipo===type)&&(!loc||m.origine===loc||m.destinazione===loc)&&query.every(w=>norm([m.codice,m.marca,m.descrizione,m.riferimento,shortGroupRef(m.riferimento),m.operatore,m.nomeOperatore,m.fornitore,m.cliente,m.tipoDocumento,m.dataDocumento,m.nota,m.motivo,m.id].join(" ")).includes(w)));
  const pages=Math.max(1,Math.ceil(matches.length/PAGE_SIZE));histPage=Math.max(0,Math.min(histPage,pages-1));
  $("histCount").textContent=matches.length+" di "+histData.movimenti.length+" "+(histData.movimenti.length===1?"movimento":"movimenti");$("histList").textContent="";
  if(!matches.length)$("histList").appendChild(create("div","empty","Nessun movimento con questi filtri."));
  for(const m of matches.slice(histPage*PAGE_SIZE,(histPage+1)*PAGE_SIZE)){
    const card=create("article","result"),head=create("div","hist-top"),top=create("div","result-top"),left=create("div"),right=create("div","qty");
-   head.appendChild(create("span","hist-kind"+(m.tipo==="CONSUMO_INTERVENTO"?" consumo":m.tipo==="TRASFERIMENTO"?" trasferimento":m.tipo==="CARICO"?" carico":m.tipo==="VENDITA"?" vendita":m.tipo==="RETTIFICA"?" rettifica":""),(m.tipo==="TRASFERIMENTO"&&isMultiRef(m.riferimento))?"Trasferimento multiplo":histLabel(m.tipo)));head.appendChild(create("span","hist-date",m.dataOra));card.appendChild(head);
+   head.appendChild(create("span","hist-kind"+(m.tipo==="CONSUMO_INTERVENTO"?" consumo":m.tipo==="TRASFERIMENTO"?" trasferimento":m.tipo==="CARICO"?" carico":m.tipo==="VENDITA"?" vendita":m.tipo==="RETTIFICA"?" rettifica":""),(m.tipo==="TRASFERIMENTO"&&isMultiRef(m.riferimento))?"Trasferimento multiplo":m.tipo==="RETTIFICA"&&isInvRef(m.riferimento)?"Inventario per ubicazione":histLabel(m.tipo)));head.appendChild(create("span","hist-date",m.dataOra));card.appendChild(head);
    left.appendChild(create("div","part-desc",[m.marca,m.descrizione].filter(Boolean).join(" — ")||m.codice));left.appendChild(create("div","part-code",m.codice));
    right.appendChild(create("strong","",Number.isFinite(m.rettificaDelta)?(m.rettificaDelta>0?"+":"")+number(m.rettificaDelta):number(m.quantita)));right.appendChild(create("small","",m.unita||"Unità non indicata"));top.appendChild(left);top.appendChild(right);card.appendChild(top);
    if(m.unitaDaAnagrafica)card.appendChild(create("div","sub","Unità da anagrafica"));
    if(m.tipo==="RETTIFICA"&&Number.isFinite(m.rettificaPrima)&&Number.isFinite(m.rettificaDopo))card.appendChild(create("div","hist-route",(m.origine||m.destinazione)+" · Giacenza "+number(m.rettificaPrima)+" → "+number(m.rettificaDopo)+" "+m.unita));
    else card.appendChild(create("div","hist-route",(m.origine||(m.tipo==="CARICO"?"Fornitore":"—"))+" → "+(m.destinazione||(m.tipo==="CONSUMO_INTERVENTO"?"Intervento":m.tipo==="VENDITA"?"Cliente":"—"))));
-   const meta=create("div","hist-meta");if(m.cliente)meta.appendChild(create("span","","Cliente: "+m.cliente));if(m.fornitore)meta.appendChild(create("span","","Fornitore: "+m.fornitore));if(m.tipo==="TRASFERIMENTO"&&isMultiRef(m.riferimento)){
-     const refBtn=create("button","hist-ref","Rif.: "+shortMultiRef(m.riferimento));refBtn.type="button";refBtn.onclick=()=>setHistGroup(m.riferimento);meta.appendChild(refBtn);
+   const meta=create("div","hist-meta");if(m.cliente)meta.appendChild(create("span","","Cliente: "+m.cliente));if(m.fornitore)meta.appendChild(create("span","","Fornitore: "+m.fornitore));if(histGroupMovement(m)){
+     const refBtn=create("button","hist-ref","Rif.: "+shortGroupRef(m.riferimento));refBtn.type="button";refBtn.onclick=()=>setHistGroup(m.riferimento);meta.appendChild(refBtn);
    }else if(m.riferimento)meta.appendChild(create("span","",(m.tipoDocumento||"Rif.")+": "+m.riferimento+(m.dataDocumento?" · "+reviewDate(m.dataDocumento):"")));if(m.operatore)meta.appendChild(create("span","","Operatore: "+reviewUserName(m.nomeOperatore,m.operatore)));if(m.nota)meta.appendChild(create("span","","Nota: "+m.nota));if(m.motivo)meta.appendChild(create("span","","Motivazione: "+m.motivo));if(meta.children.length)card.appendChild(meta);
-   if(m.tipo==="TRASFERIMENTO"&&isMultiRef(m.riferimento))card.appendChild(multiRefDetails(m.riferimento));
+   if(histGroupMovement(m))card.appendChild(multiRefDetails(m.riferimento));
    $("histList").appendChild(card);
  }
  show("histPaging",pages>1);$("histPage").textContent=(histPage+1)+" / "+pages;$("histPrev").disabled=histPage===0;$("histNext").disabled=histPage===pages-1;
@@ -2323,7 +2355,189 @@ $("multiCommit").onclick=multiCommit;
 $("multiNew").onclick=()=>loadTransfer("","","MULTI");
 $("multiHistory").onclick=()=>{if(txBusy||!current())return;const ref=multiDoneRef;clearTransfer();setHistGroup(ref);return loadHistory();};
 
-window.addEventListener("storage",e=>{if(e.key===KEY||e.key===null)sync();else if(screen==="transfer"&&txUid&&e.key===txStoreKey()&&!txBusy)loadTransfer();else if(screen==="receipt"&&receiptUid&&(e.key===receiptStoreKey()||e.key===receiptCreationKey())&&!receiptBusy)loadReceipt(true);else if(screen==="sale"&&saleUid&&e.key===saleStoreKey()&&!saleBusy)loadSale(true);else if(screen==="ret"&&retUid&&e.key===retStoreKey()&&!retBusy)loadRet(true);else if(screen==="loc"&&locUid&&e.key===locKey()&&!locBusy)loadLoc(true);else if(screen==="cat"&&catUid&&e.key===catKey()&&!catBusy)loadCat(true);});window.addEventListener("focus",()=>{sync();if(screen==="home")refreshMinHome();});document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();});
+// V1.39 — conteggio assoluto per ubicazione, un unico documento idempotente.
+const invMax=100,invAction="inventarioubicazionetest",invStatus="verificastatoinventarioubicazionetest";
+let invUid="",invData=null,invRows=[],invBusy=false,invPending=null,invValidated="",invLocValue="",invDoneReference="",invRetryLoc="";
+const invKey=()=>"ORVED_MAG_INVENTARIO_PENDING_TEST_V139:"+invUid;
+function invPayloadOK(d){
+ if(!d||!/^([A-Z0-9_-]{1,60})$/.test(d.ubicazione)||!saleText(d.motivo,300)||!Array.isArray(d.righe)||!d.righe.length||d.righe.length>invMax)return false;
+ const ids=new Set(),codes=new Set();
+ for(const r of d.righe){
+   if(!r||!saleText(r.idRicambio,120)||!saleText(r.codice,120)||!saleText(r.unita,40)||
+      typeof r.rilevata!=="string"||!/^\d{1,10}(?:\.\d{1,6})?$/.test(r.rilevata)||
+      retTicks(r.prima,r.unita)===null||retTicks(Number(r.rilevata),r.unita)===null||
+      ids.has(norm(r.idRicambio))||codes.has(norm(r.codice)))return false;
+   ids.add(norm(r.idRicambio));codes.add(norm(r.codice));
+ }
+ const s=JSON.stringify(d);
+ return d.righe.some(r=>retDelta(r)!==0)&&s.length<=24000&&new URLSearchParams({action:invAction,token:"0".repeat(64)+"."+"0".repeat(64),idOperazione:"0".repeat(32),documento:s}).toString().length<=32768;
+}
+function invReadPending(){
+ const raw=localStorage.getItem(invKey());if(raw===null)return null;
+ const x=JSON.parse(raw);
+ if(!x||!x.payload||! /^[a-f0-9]{32}$/.test(x.payload.idOperazione)||typeof x.payload.documento!=="string"||!invPayloadOK(JSON.parse(x.payload.documento)))throw Error("Memoria inventario non leggibile.");
+ return x;
+}
+function invPersist(x){
+ localStorage.setItem(invKey(),JSON.stringify(x));const r=invReadPending();
+ if(!r||r.payload.idOperazione!==x.payload.idOperazione||r.payload.documento!==x.payload.documento)throw Error("Conservazione non confermata.");
+}
+function invDrop(x){const r=invReadPending();if(r&&r.payload.idOperazione===x.payload.idOperazione&&r.payload.documento===x.payload.documento)localStorage.removeItem(invKey());}
+function clearInv(){
+ invUid="";invData=null;invRows=[];invBusy=false;invPending=null;invValidated="";invLocValue="";invDoneReference="";invRetryLoc="";
+ for(const id of ["invScreen","invPending","invEditor","invCountPanel","invFilters","invConfirm","invDone","invRefresh"])show(id,false);
+ for(const id of ["invLoc","invList","invPendingInfo","invDoneInfo","invDoneRef","invDoneTech","invSummary","invShown"])$(id).textContent="";
+ $("invReason").value="";$("invQuery").value="";$("invFilter").value="all";$("invCommit").disabled=true;
+ for(const id of ["invBack","invRefresh","invLoc","invQuery","invFilter","invReason","invCheck","invRetry","invNew","invHistory"])$(id).disabled=false;
+ msg("invMsg","");msg("invValidation","");
+}
+function invSetBusy(b){
+ invBusy=b;$("logout").disabled=b;
+ for(const id of ["invBack","invRefresh","invLoc","invQuery","invFilter","invReason","invCheck","invRetry","invNew","invHistory"])$(id).disabled=b;
+ for(const r of invRows)if(r.input)r.input.disabled=b||!r.ok;
+ $("invCommit").disabled=b||!invValidated;
+}
+function invSummary(d){
+ return d.ubicazione+" · "+d.righe.length+" conteggiati · "+d.righe.filter(r=>retDelta(r)!==0).length+" rettifiche";
+}
+function invShowPending(){
+ const d=JSON.parse(invPending.payload.documento);
+ show("invEditor",false);show("invDone",false);show("invRefresh",false);show("invPending",true);
+ $("invPendingInfo").textContent=invSummary(d)+" · "+d.motivo;
+}
+function invHasDraft(){return invRows.some(r=>r.qty.trim()!=="")||$("invReason").value.trim()!=="";}
+async function loadInv(preserve=false){
+ if(!current()||role!=="Amministratore"||busy||txBusy||receiptBusy||saleBusy||retBusy||invBusy)return;
+ const keep=preserve?(invRetryLoc||invLocValue):"",reason=preserve?$("invReason").value:"";
+ clearInv();screen="inv";show("home",false);show("invScreen",true);
+ invSetBusy(true);const t=token,req=++seq;msg("invMsg","Verifica amministratore e giacenze…");
+ try{
+   const i=await call("identitatecnicomagazzinotest",{token:t});if(req!==seq||!sessionMatches(t)||screen!=="inv")return;
+   if(deny(i)){clearMatching(t);login("Sessione terminata. Accedi nuovamente.");return;}
+   if(!i.ok||i.ambiente!=="TEST"||i.versione!=="1.26"||i.ruolo!=="Amministratore"||!/^[A-Za-z0-9._:-]{1,100}$/.test(i.uid||"")){msg("invMsg","Inventario riservato agli amministratori.","error");return;}
+   invUid=i.uid;const probe=invKey()+":probe";localStorage.setItem(probe,"1");localStorage.removeItem(probe);
+   invPending=invReadPending();
+   if(invPending){invShowPending();msg("invMsg","Inventario in attesa di riscontro. Verificalo prima di eseguirne un altro.","warning");return;}
+   const r=await call("giacenzetest",{token:t});if(req!==seq||!sessionMatches(t)||screen!=="inv")return;
+   if(deny(r)){clearMatching(t);login("Sessione terminata. Accedi nuovamente.");return;}
+   invData=validate(r);
+   fillSelect("invLoc",invData.ubicazioni.filter(retLocOK).map(l=>[l.id,txLabel(l)]),"Scegli ubicazione",keep);
+   show("invEditor",true);show("invRefresh",true);lastCheck=Date.now();msg("invMsg","");
+   invSelectLocation();$("invReason").value=reason;
+   if(keep)msg("invMsg","Giacenze aggiornate. Ripeti il confronto e inserisci nuovamente i conteggi.","warning");
+ }catch(_){if(req===seq){msg("invMsg","Impossibile caricare le giacenze o leggere la richiesta conservata. Nessun movimento inviato.","error");show("invRefresh",true);}}
+ finally{if(req===seq){invSetBusy(false);invUpdate();}}
+}
+function invSelectLocation(){
+ if(!invData||invPending)return;
+ invLocValue=$("invLoc").value;invRows=[];$("invQuery").value="";$("invFilter").value="all";$("invReason").value="";
+ const loc=invData.ubicazioni.find(l=>l.id===invLocValue&&retLocOK(l));
+ if(loc){
+   invRows=invData.ricambi.flatMap(p=>{
+     const g=p.giacenze.filter(z=>z.ubicazione===loc.id);if(!g.length)return [];
+     const ok=g.length===1&&!g[0].idDaAllineare&&retTicks(g[0].quantita,p.unita)!==null&&saleText(p.id,120)&&saleText(p.codice,120)&&saleText(p.unita,40)&&
+       invData.ricambi.filter(x=>norm(x.id)===norm(p.id)||norm(x.codice)===norm(p.codice)).length===1;
+     return [{part:p,prima:g.reduce((a,x)=>a+x.quantita,0),qty:"",ok,input:null,preview:null}];
+   }).sort((a,b)=>(a.part.marca+" "+a.part.descrizione+" "+a.part.codice).localeCompare(b.part.marca+" "+b.part.descrizione+" "+b.part.codice,"it"));
+ }
+ show("invFilters",!!loc);show("invCountPanel",!!loc);
+ invRender();invUpdate();
+}
+function invLine(r){
+ if(!r.ok||!r.qty.trim())return null;
+ const q=r.qty.trim().replace(",","."),p=r.part,n=Number(q),a=retTicks(r.prima,p.unita),b=retTicks(n,p.unita);
+ if(!/^\d{1,10}(?:\.\d{1,6})?$/.test(q)||a===null||b===null)return {error:"Quantità non valida."};
+ const delta=(b-a)/1e6,l=invData.ubicazioni.find(x=>x.id===invLocValue);
+ if(delta>0&&String(l.tipo).toUpperCase()==="MAGAZZINO"&&p.giacenze.some(g=>g.ubicazione!==invLocValue&&g.quantita>0&&
+   !invData.ubicazioni.some(z=>z.id===g.ubicazione&&retLocOK(z)&&String(z.tipo).toUpperCase()==="FURGONE")))
+   return {error:"Esiste una giacenza centrale in un'altra ubicazione. Verifica prima di rettificare."};
+ return {line:{idRicambio:p.id,codice:p.codice,unita:p.unita,prima:r.prima,rilevata:q},delta};
+}
+function invRender(){
+ if(!invData||screen!=="inv"||invPending)return;
+ const words=norm($("invQuery").value).split(/\s+/).filter(Boolean),filter=$("invFilter").value;
+ const matches=invRows.filter(r=>{
+   const z=invLine(r);return words.every(w=>norm([r.part.marca,r.part.descrizione,r.part.codice].join(" ")).includes(w))&&
+     (filter==="all"||filter==="todo"&&(!z||!z.line)||filter==="diff"&&z&&z.line&&z.delta!==0||filter==="ok"&&z&&z.line&&z.delta===0);
+ });
+ $("invShown").textContent=matches.length+" di "+invRows.length;
+ $("invList").textContent="";for(const r of invRows){r.input=null;r.preview=null;}
+ for(const r of matches){
+   const p=r.part,card=create("article","result inv-row"),name=create("div","inv-name");
+   name.appendChild(create("div","part-desc",p.marca+" — "+p.descrizione));name.appendChild(create("div","part-code",p.codice));card.appendChild(name);
+   const fields=create("div","inv-fields"),before=create("div"),counter=create("div"),preview=create("div","inv-preview");
+   before.appendChild(create("span","sub","Registrati"));before.appendChild(create("strong","",number(r.prima)+" "+p.unita));
+   counter.appendChild(create("label","","Rilevati ("+p.unita+")"));
+   const input=create("input");input.type="text";input.inputMode="decimal";input.autocomplete="off";input.placeholder="—";input.value=r.qty;input.setAttribute("aria-label","Quantità rilevata "+p.codice);
+   input.disabled=invBusy||!r.ok;
+   input.oninput=()=>{if(!invBusy&&!invPending&&current()&&role==="Amministratore"){r.qty=input.value;invUpdate();}};
+   counter.appendChild(input);fields.appendChild(before);fields.appendChild(counter);fields.appendChild(preview);card.appendChild(fields);r.input=input;r.preview=preview;$("invList").appendChild(card);
+ }
+ if(!matches.length)$("invList").appendChild(create("div","empty","Nessun ricambio con questi filtri."));
+}
+function invDocument(){
+ if(!invData||!invLocValue||invRows.some(r=>r.qty.trim()!==""&&!invLine(r)?.line))return null;
+ const d={ubicazione:invLocValue,motivo:$("invReason").value.trim(),righe:invRows.map(invLine).filter(z=>z&&z.line).map(z=>z.line)};
+ return invPayloadOK(d)?d:null;
+}
+function invUpdate(){
+ invValidated="";$("invCommit").disabled=true;show("invConfirm",false);
+ if(screen!=="inv"||!invData||invPending||!invLocValue)return;
+ const rows=invRows.map(invLine),count=rows.filter(z=>z&&z.line).length,diff=rows.filter(z=>z&&z.line&&z.delta!==0).length,errors=rows.filter(z=>z&&z.error).length,blocked=invRows.filter(r=>!r.ok).length;
+ $("invTotal").textContent=invRows.length;$("invCounted").textContent=count;$("invDiff").textContent=diff;
+ invRows.forEach((r,i)=>{
+   const z=rows[i];if(!r.preview)return;
+   r.preview.textContent=!r.ok?"Da verificare":!z?"Non conteggiato":z.error?z.error:z.delta===0?"Nessuna differenza":(z.delta>0?"+":"")+number(z.delta)+" "+r.part.unita;
+   r.preview.className="inv-preview"+(!r.ok||z&&z.error?" issue":z&&z.delta!==0?" diff":z?" good":"");
+ });
+ const d=invDocument();
+ msg("invValidation",errors?"Correggi le quantità segnalate prima di confermare.":count>invMax?"Massimo "+invMax+" ricambi conteggiati per conferma. Suddividi l’inventario.":count&&diff===0?"Nessuna differenza: nessuna rettifica da registrare.":diff&&!saleText($("invReason").value.trim(),300)?"Inserisci la motivazione.":diff&&!d?"Richiesta troppo grande o dati non validi. Riduci il numero di ricambi.":blocked?blocked+" righe da verificare, escluse dalla registrazione.":"", "warning");
+ if(!d)return;
+ $("invSummary").textContent=invSummary(d)+" · "+(invRows.length-count)+" non conteggiati";
+ show("invConfirm",true);
+ if(!invBusy&&invUid&&role==="Amministratore"){invValidated=JSON.stringify(d);$("invCommit").disabled=false;}
+}
+async function invCommit(){
+ if(!current()||role!=="Amministratore"||screen!=="inv"||invBusy||invPending||!invUid)return;
+ const d=invDocument();if(!d||JSON.stringify(d)!==invValidated)return;
+ try{
+   const prior=invReadPending();if(prior){invPending=prior;invShowPending();return;}
+   const x={payload:{idOperazione:newOperationId(),documento:JSON.stringify(d)}};
+   invPersist(x);invPending=x;invShowPending();await invSubmit(false);
+ }catch(_){msg("invMsg","Impossibile conservare la richiesta. Nessun nuovo invio avviato.","error");}
+}
+async function invSubmit(check){
+ if(!current()||role!=="Amministratore"||screen!=="inv"||invBusy||!invPending||!invUid)return;
+ const x=invPending,t=token,req=++seq,d=JSON.parse(x.payload.documento);
+ invSetBusy(true);msg("invMsg",check?"Verifica del registro…":"Registrazione inventario…");
+ try{
+   const r=await call(check?invStatus:invAction,{token:t,...x.payload},MAG_API,90000);
+   if(req!==seq||!sessionMatches(t)||screen!=="inv")return;
+   if(deny(r)||r.stato==="ACCESSO_NEGATO"){clearMatching(t);login("Sessione terminata. Dopo il login verifica l’inventario in attesa.");return;}
+   if(r.ambiente!=="TEST"||r.versione!=="1.39")throw Error("Risposta non valida.");
+   const ref="INV39-"+x.payload.idOperazione;
+   if(r.ok&&r.stato==="REGISTRATO"&&r.idOperazione===x.payload.idOperazione&&r.riferimento===ref&&
+      r.conteggiati===d.righe.length&&r.rettifiche===d.righe.filter(q=>retDelta(q)!==0).length){
+     invDrop(x);invPending=null;invData=null;invRows=[];invValidated="";invDoneReference=ref;$("invList").textContent="";
+     $("invDoneInfo").textContent=invSummary(d);$("invDoneRef").textContent="Riferimento: "+shortGroupRef(ref);
+     $("invDoneTech").textContent="";$("invDoneTech").appendChild(multiRefDetails(ref));
+     show("invPending",false);show("invDone",true);show("invRefresh",false);msg("invMsg",r.messaggio,"ok");
+   }else if(!check&&!r.ok&&["RIFIUTATO","RICHIESTA_NON_VALIDA"].includes(r.stato)){
+     invDrop(x);invPending=null;invData=null;invRows=[];invValidated="";invRetryLoc=d.ubicazione;$("invReason").value=d.motivo;$("invList").textContent="";
+     show("invPending",false);show("invRefresh",true);msg("invMsg",r.messaggio+" Aggiorna le giacenze e ripeti il conteggio.","warning");
+   }else msg("invMsg",r.messaggio||"Esito non confermato. Verifica o ripeti lo stesso invio.","warning");
+ }catch(_){if(req===seq)msg("invMsg","Risposta non confermata. Non creare un nuovo inventario: verifica o ripeti questa richiesta.","warning");}
+ finally{if(req===seq){invSetBusy(false);invUpdate();}}
+}
+$("openInv").onclick=()=>loadInv();$("invNew").onclick=()=>loadInv();
+$("invRefresh").onclick=()=>{if(invBusy||invPending)return;if(invData&&invHasDraft()&&!window.confirm("Aggiornare le giacenze e reinserire i conteggi?"))return;return loadInv(true);};
+$("invLoc").onchange=()=>{if(invBusy||invPending)return;if(invHasDraft()&&!window.confirm("Cambiare ubicazione e annullare i conteggi non registrati?")){$("invLoc").value=invLocValue;return;}invSelectLocation();};
+for(const id of ["invQuery","invFilter"])$(id)[id==="invQuery"?"oninput":"onchange"]=()=>{invRender();invUpdate();};
+$("invReason").oninput=invUpdate;$("invCommit").onclick=invCommit;$("invCheck").onclick=()=>invSubmit(true);$("invRetry").onclick=()=>invSubmit(false);
+$("invBack").onclick=()=>{if(invBusy)return;if(!invPending&&invData&&invHasDraft()&&!window.confirm("Abbandonare il conteggio non registrato?"))return;seq++;clearInv();screen="home";show("home",true);refreshMinHome(true);};
+$("invHistory").onclick=()=>{if(invBusy||!current())return;const ref=invDoneReference;clearInv();setHistGroup(ref);return loadHistory();};
+
+window.addEventListener("storage",e=>{if(e.key===KEY||e.key===null)sync();else if(screen==="transfer"&&txUid&&e.key===txStoreKey()&&!txBusy)loadTransfer();else if(screen==="receipt"&&receiptUid&&(e.key===receiptStoreKey()||e.key===receiptCreationKey())&&!receiptBusy)loadReceipt(true);else if(screen==="sale"&&saleUid&&e.key===saleStoreKey()&&!saleBusy)loadSale(true);else if(screen==="ret"&&retUid&&e.key===retStoreKey()&&!retBusy)loadRet(true);else if(screen==="inv"&&invUid&&e.key===invKey()&&!invBusy&&localStorage.getItem(invKey())!==null)loadInv(true);else if(screen==="loc"&&locUid&&e.key===locKey()&&!locBusy)loadLoc(true);else if(screen==="cat"&&catUid&&e.key===catKey()&&!catBusy)loadCat(true);});window.addEventListener("focus",()=>{sync();if(screen==="home")refreshMinHome();});document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();});
 setInterval(()=>{if(!document.hidden)sync();},1000);
 try{sessionStorage.setItem(KEY+":probe","1");sessionStorage.removeItem(KEY+":probe");}catch(_){storageOK=false;}
 const initial=readSession();if(initial)adoptSession(initial);else login();
