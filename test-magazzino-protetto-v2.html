@@ -62,10 +62,20 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 .hist-kind.carico{background:#e2f1ed;color:#255b51}
 @media(max-width:480px){.receipt-fields{grid-template-columns:1fr 1fr}.receipt-line-fields{grid-template-columns:1fr}.receipt-doc,.receipt-search{padding:12px}.receipt-fields label{font-size:12px}.receipt-fields input,.receipt-fields select{padding:9px 8px;min-width:0}}
 @media(max-width:340px){.receipt-fields{grid-template-columns:1fr}}
+.tile.sale{background:#86513b}.sale-title{background:#86513b}
+.sale-doc,.sale-search{padding:15px;margin-bottom:12px}.sale-doc h2,.sale-search h2{margin-bottom:10px;font-size:19px}
+.sale-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}.sale-full{grid-column:1/-1}
+.sale-fields label,.sale-line label{display:block;font-size:13px;font-weight:bold;margin-bottom:4px}
+.sale-search #saleSearchMsg{margin-top:8px}.sale-line .result-top{align-items:center}.sale-line-fields{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:8px}
+.sale-balance{margin-top:8px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}.sale-balance.good{color:#245b37;font-weight:bold}.sale-balance.issue{color:#77500e}
+.sale-confirm{margin-top:12px;background:#edf5ee;border-color:#c5ddca;padding:15px}.sale-confirm h2{font-size:19px;margin-bottom:6px}.sale-confirm button{width:100%;margin-top:10px}.sale-pending-rows{margin:8px 0}
+.hist-kind.vendita{background:#f4e8df;color:#78482e}
+@media(max-width:480px){.sale-fields{grid-template-columns:1fr 1fr}.sale-line-fields{grid-template-columns:1fr}.sale-doc,.sale-search{padding:12px}.sale-fields label{font-size:12px}.sale-fields input,.sale-fields select{padding:9px 8px;min-width:0}}
+@media(max-width:340px){.sale-fields{grid-template-columns:1fr}}
 </style>
 </head>
 <body><main class="app">
-<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.31</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
+<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.32</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
 <div id="sessionMsg" class="notice" role="status" aria-live="polite">Verifica sessione…</div>
 <section class="card login" id="login" hidden>
 <h1>Accesso tecnico</h1><p class="sub">Usa la stessa email autorizzata per gli interventi.</p>
@@ -81,6 +91,7 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 <button class="tile navy" id="openStock" type="button"><div class="glyph" aria-hidden="true">▤</div><strong>Consulta giacenze</strong><span>Ricerca e disponibilità per ubicazione</span></button>
 <button class="tile red" id="openTransfer" type="button"><div class="glyph" aria-hidden="true">⇄</div><strong>Trasferisci ricambi</strong><span>Da un’ubicazione a un’altra</span></button>
 <button class="tile receipt" id="openReceipt" type="button" hidden><div class="glyph" aria-hidden="true">＋</div><strong>Carico da fornitore</strong><span>DDT e fatture · più ricambi</span></button>
+<button class="tile sale" id="openSale" type="button" hidden><div class="glyph" aria-hidden="true">−</div><strong>Vendita ricambi</strong><span>Uscita da magazzino centrale</span></button>
 <button class="tile green" id="openHistory" type="button"><div class="glyph" aria-hidden="true">◷</div><strong>Storico movimenti</strong><span>Trasferimenti e ricambi utilizzati</span></button>
 <button class="tile amber" id="openReview" type="button"><div class="glyph" aria-hidden="true">☷</div><strong>Ricambi da valutare</strong><span>Ricambi segnalati nei rapportini</span></button>
 </div></section>
@@ -207,6 +218,33 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 <div id="receiptConfirm" class="card receipt-confirm" hidden><h2>Conferma carico</h2><p id="receiptSummary"></p><p class="sub">Tutte le righe saranno registrate insieme. Il server ricontrolla le giacenze prima della scrittura.</p><button id="receiptCommit" type="button" class="primary" disabled>Conferma carico</button></div>
 </div>
 </section>
+<section id="sale" hidden>
+<div class="toolbar"><button id="saleBack" type="button">‹ Magazzino</button><button id="saleRefresh" type="button" hidden>Aggiorna giacenze</button></div>
+<div class="section-title sale-title"><div><h1>Vendita ricambi</h1><div class="sub">Magazzino centrale · Amministratori</div></div></div>
+<div id="saleMsg" class="notice" role="status" aria-live="polite" hidden></div>
+<div id="salePending" class="card pending-box" hidden><h2>Vendita da verificare</h2><p id="salePendingInfo" class="sub"></p><div id="salePendingRows" class="sale-pending-rows"></div><p class="sub">La richiesta originale è conservata su questo browser. Verifica il registro oppure ripeti lo stesso invio: non verrà creata un’altra vendita.</p><div class="tx-actions"><button id="saleCheck" type="button">Verifica vendita</button><button id="saleRetry" type="button" class="primary">Ripeti lo stesso invio</button></div></div>
+<div id="saleDone" class="card" hidden><h2>Vendita completata</h2><p id="saleDoneInfo" class="sub"></p><div class="tx-actions"><button id="saleNew" type="button" class="primary">Nuova vendita</button><button id="saleHistory" type="button">Consulta storico</button></div></div>
+<div id="saleForm" hidden>
+<div class="card sale-doc">
+<h2>Documento</h2>
+<div class="sale-fields"><div class="sale-full"><label for="saleCustomer">Cliente</label><input id="saleCustomer" type="text" maxlength="120" autocomplete="off" placeholder="Ragione sociale"></div>
+<div><label for="saleType">Tipo di documento</label><select id="saleType"><option value="DDT">DDT</option><option value="FATTURA">Fattura</option></select></div>
+<div><label for="saleRef">Numero / riferimento</label><input id="saleRef" type="text" maxlength="100" autocomplete="off" placeholder="Numero e serie"></div>
+<div><label for="saleDate">Data documento</label><input id="saleDate" type="date"></div><div><label for="saleNote">Nota (facoltativa)</label><input id="saleNote" type="text" maxlength="300" autocomplete="off"></div></div>
+<p class="sub" style="margin-top:10px">Registra la vendita una sola volta: DDT oppure fattura associata.</p>
+</div>
+<div class="card sale-search">
+<h2>Aggiungi ricambi</h2>
+<div class="sale-fields"><div><label for="saleQuery">Cerca ricambio</label><input id="saleQuery" type="search" autocomplete="off" placeholder="Codice, marca o descrizione"></div><div><label for="saleBrand">Marca</label><select id="saleBrand"></select></div></div>
+<div id="saleSearchMsg" class="sub" aria-live="polite"></div><div id="saleList" class="tx-results"></div>
+<div id="salePaging" class="paging" hidden><button id="salePrev" type="button">‹ Indietro</button><span id="salePage" class="sub"></span><button id="saleNext" type="button">Avanti ›</button></div>
+</div>
+<div class="results-heading"><h2>Ricambi nel documento</h2><span id="saleCount" class="sub" aria-live="polite"></span></div>
+<div id="saleLines" class="results-list"></div>
+<div id="saleValidation" class="notice warning" role="status" hidden></div>
+<div id="saleConfirm" class="card sale-confirm" hidden><h2>Conferma vendita</h2><p id="saleSummary"></p><p class="sub">Tutte le righe saranno registrate insieme. Il server ricontrolla le giacenze prima della scrittura.</p><button id="saleCommit" type="button" class="primary" disabled>Conferma vendita</button></div>
+</div>
+</section>
 </main>
 <script>
 (function(){
@@ -232,11 +270,11 @@ function deny(r){return r&&r.ok===false&&typeof r.errore==="string"&&r.errore.in
 function clearStock(){
  data=null;locMap=new Map();page=0;show("stockData",false);$("list").textContent="";$("last").textContent="";$("alerts").textContent="";$("q").value="";$("brand").textContent="";$("location").textContent="";$("positive").checked=false;
 }
-function login(reason){seq++;authSerial++;authBusy=false;authenticated=false;token="";role="";busy=false;screen="login";clearStock();clearTransfer();clearHistory();clearReview();clearReceipt();show("receipt",false);show("openReceipt",false);show("account",false);show("home",false);show("stock",false);show("transfer",false);show("history",false);show("review",false);show("login",true);$("who").textContent="";$("otp").value="";$("send").disabled=$("verify").disabled=!storageOK;msg("sessionMsg",reason||(!storageOK?"Memoria di sessione non disponibile. Apri la sezione nello stesso browser dell’App.":""),reason||!storageOK?"error":"");}
-function home(r){authenticated=true;role=r.ruolo||"";show("openReceipt",role==="Amministratore");show("receipt",false);lastCheck=Date.now();retryAt=0;screen="home";show("login",false);show("account",true);show("home",true);show("stock",false);show("transfer",false);show("history",false);show("review",false);$("who").textContent=[r.nome,r.ruolo].filter(Boolean).join(" · ");msg("sessionMsg","");}
+function login(reason){seq++;authSerial++;authBusy=false;authenticated=false;token="";role="";busy=false;screen="login";clearStock();clearTransfer();clearHistory();clearReview();clearReceipt();clearSale();$("logout").disabled=false;show("sale",false);show("openSale",false);show("receipt",false);show("openReceipt",false);show("account",false);show("home",false);show("stock",false);show("transfer",false);show("history",false);show("review",false);show("login",true);$("who").textContent="";$("otp").value="";$("send").disabled=$("verify").disabled=!storageOK;msg("sessionMsg",reason||(!storageOK?"Memoria di sessione non disponibile. Apri la sezione nello stesso browser dell’App.":""),reason||!storageOK?"error":"");}
+function home(r){authenticated=true;role=r.ruolo||"";show("openReceipt",role==="Amministratore");show("openSale",role==="Amministratore");show("receipt",false);show("sale",false);lastCheck=Date.now();retryAt=0;screen="home";show("login",false);show("account",true);show("home",true);show("stock",false);show("transfer",false);show("history",false);show("review",false);$("who").textContent=[r.nome,r.ruolo].filter(Boolean).join(" · ");msg("sessionMsg","");}
 function sessionMatches(t){const s=readSession();return !!s&&s.token===t;}
 async function adoptSession(existing){
- const t=existing.token,req=++authSerial;retryAt=Date.now()+15000;authBusy=true;seq++;authenticated=false;role="";clearStock();clearTransfer();clearHistory();clearReview();clearReceipt();show("receipt",false);show("openReceipt",false);show("stock",false);show("transfer",false);show("history",false);show("review",false);show("home",false);show("account",false);show("login",false);msg("sessionMsg","Verifica della sessione…");token=t;
+ const t=existing.token,req=++authSerial;retryAt=Date.now()+15000;authBusy=true;seq++;authenticated=false;role="";clearStock();clearTransfer();clearHistory();clearReview();clearReceipt();clearSale();$("logout").disabled=false;show("sale",false);show("openSale",false);show("receipt",false);show("openReceipt",false);show("stock",false);show("transfer",false);show("history",false);show("review",false);show("home",false);show("account",false);show("login",false);msg("sessionMsg","Verifica della sessione…");token=t;
  try{const r=await call("verificasessione",{token:t});if(req!==authSerial||!sessionMatches(t))return;
    if(!r.ok){clearMatching(t);login("Sessione non valida o scaduta. Effettua nuovamente l’accesso.");return;}home(r);
  }catch(_){if(req===authSerial)login("Verifica della sessione non riuscita. Attendi e riprova.");}finally{if(req===authSerial)authBusy=false;}
@@ -254,8 +292,12 @@ async function sync(){
      if(!r.ok){clearMatching(t);login("Accesso revocato o sessione scaduta.");}else{
        lastCheck=Date.now();
        if(typeof r.ruolo==="string"){
-         role=r.ruolo;show("openReceipt",role==="Amministratore");
+         role=r.ruolo;show("openReceipt",role==="Amministratore");show("openSale",role==="Amministratore");
          $("who").textContent=[r.nome,r.ruolo].filter(Boolean).join(" · ");
+         if(screen==="sale"&&role!=="Amministratore"){
+           seq++;clearSale();$("logout").disabled=false;screen="home";show("sale",false);show("home",true);
+           msg("sessionMsg","Permessi variati. La vendita è riservata agli amministratori.","warning");
+         }
          if(screen==="receipt"&&role!=="Amministratore"){
            seq++;clearReceipt();$("logout").disabled=false;screen="home";show("receipt",false);show("home",true);
            msg("sessionMsg","Permessi variati. Il carico è riservato agli amministratori.","warning");
@@ -455,18 +497,18 @@ function verifyHistory(r){
 function renderHistory(){
  if(!histData||screen!=="history"||!current())return;
  const query=norm($("histQuery").value).split(/\s+/).filter(Boolean),type=$("histType").value,loc=$("histLoc").value;
- const matches=histData.movimenti.filter(m=>(!type||m.tipo===type)&&(!loc||m.origine===loc||m.destinazione===loc)&&query.every(w=>norm([m.codice,m.marca,m.descrizione,m.riferimento,m.operatore,m.nomeOperatore,m.fornitore,m.tipoDocumento,m.dataDocumento,m.nota,m.id].join(" ")).includes(w)));
+ const matches=histData.movimenti.filter(m=>(!type||m.tipo===type)&&(!loc||m.origine===loc||m.destinazione===loc)&&query.every(w=>norm([m.codice,m.marca,m.descrizione,m.riferimento,m.operatore,m.nomeOperatore,m.fornitore,m.cliente,m.tipoDocumento,m.dataDocumento,m.nota,m.id].join(" ")).includes(w)));
  const pages=Math.max(1,Math.ceil(matches.length/PAGE_SIZE));histPage=Math.max(0,Math.min(histPage,pages-1));
  $("histCount").textContent=matches.length+" di "+histData.movimenti.length+" "+(histData.movimenti.length===1?"movimento":"movimenti");$("histList").textContent="";
  if(!matches.length)$("histList").appendChild(create("div","empty","Nessun movimento con questi filtri."));
  for(const m of matches.slice(histPage*PAGE_SIZE,(histPage+1)*PAGE_SIZE)){
    const card=create("article","result"),head=create("div","hist-top"),top=create("div","result-top"),left=create("div"),right=create("div","qty");
-   head.appendChild(create("span","hist-kind"+(m.tipo==="CONSUMO_INTERVENTO"?" consumo":m.tipo==="TRASFERIMENTO"?" trasferimento":m.tipo==="CARICO"?" carico":""),histLabel(m.tipo)));head.appendChild(create("span","hist-date",m.dataOra));card.appendChild(head);
+   head.appendChild(create("span","hist-kind"+(m.tipo==="CONSUMO_INTERVENTO"?" consumo":m.tipo==="TRASFERIMENTO"?" trasferimento":m.tipo==="CARICO"?" carico":m.tipo==="VENDITA"?" vendita":""),histLabel(m.tipo)));head.appendChild(create("span","hist-date",m.dataOra));card.appendChild(head);
    left.appendChild(create("div","part-desc",[m.marca,m.descrizione].filter(Boolean).join(" — ")||m.codice));left.appendChild(create("div","part-code",m.codice));
    right.appendChild(create("strong","",number(m.quantita)));right.appendChild(create("small","",m.unita||"Unità non indicata"));top.appendChild(left);top.appendChild(right);card.appendChild(top);
    if(m.unitaDaAnagrafica)card.appendChild(create("div","sub","Unità da anagrafica"));
-   card.appendChild(create("div","hist-route",(m.origine||(m.tipo==="CARICO"?"Fornitore":"—"))+" → "+(m.destinazione||(m.tipo==="CONSUMO_INTERVENTO"?"Intervento":"—"))));
-   const meta=create("div","hist-meta");if(m.fornitore)meta.appendChild(create("span","","Fornitore: "+m.fornitore));if(m.riferimento)meta.appendChild(create("span","",(m.tipoDocumento||"Rif.")+": "+m.riferimento+(m.dataDocumento?" · "+reviewDate(m.dataDocumento):"")));if(m.operatore)meta.appendChild(create("span","","Operatore: "+reviewUserName(m.nomeOperatore,m.operatore)));if(m.nota)meta.appendChild(create("span","","Nota: "+m.nota));if(meta.children.length)card.appendChild(meta);
+   card.appendChild(create("div","hist-route",(m.origine||(m.tipo==="CARICO"?"Fornitore":"—"))+" → "+(m.destinazione||(m.tipo==="CONSUMO_INTERVENTO"?"Intervento":m.tipo==="VENDITA"?"Cliente":"—"))));
+   const meta=create("div","hist-meta");if(m.cliente)meta.appendChild(create("span","","Cliente: "+m.cliente));if(m.fornitore)meta.appendChild(create("span","","Fornitore: "+m.fornitore));if(m.riferimento)meta.appendChild(create("span","",(m.tipoDocumento||"Rif.")+": "+m.riferimento+(m.dataDocumento?" · "+reviewDate(m.dataDocumento):"")));if(m.operatore)meta.appendChild(create("span","","Operatore: "+reviewUserName(m.nomeOperatore,m.operatore)));if(m.nota)meta.appendChild(create("span","","Nota: "+m.nota));if(meta.children.length)card.appendChild(meta);
    $("histList").appendChild(card);
  }
  show("histPaging",pages>1);$("histPage").textContent=(histPage+1)+" / "+pages;$("histPrev").disabled=histPage===0;$("histNext").disabled=histPage===pages-1;
@@ -811,7 +853,7 @@ function receiptPartLocs(p){
 }
 function receiptFindPart(r){return receiptData&&receiptData.ricambi.find(p=>p.id===r.id&&p.codice===r.codice);}
 async function loadReceipt(preserve=false){
- if(!current()||role!=="Amministratore"||busy||txBusy||receiptBusy)return;
+ if(!current()||role!=="Amministratore"||busy||txBusy||receiptBusy||saleBusy)return;
  if(!preserve)clearReceipt();
  screen="receipt";show("home",false);show("receipt",true);show("receiptForm",false);show("receiptDone",false);show("receiptRefresh",false);receiptSetBusy(true);
  const t=token,req=++seq;msg("receiptMsg","Verifica amministratore e disponibilità…");
@@ -958,7 +1000,216 @@ $("receiptBack").onclick=()=>{
 };
 $("receiptHistory").onclick=()=>{if(receiptBusy)return;clearReceipt();show("receipt",false);loadHistory();};
 
-window.addEventListener("storage",e=>{if(e.key===KEY||e.key===null)sync();else if(screen==="transfer"&&txUid&&e.key===txStoreKey()&&!txBusy)loadTransfer();else if(screen==="receipt"&&receiptUid&&e.key===receiptStoreKey()&&!receiptBusy)loadReceipt(true);});window.addEventListener("focus",sync);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();});
+// V1.32 — vendita documentale, con stati caricamento / bozza / invio pendente / esito.
+let saleUid="",saleData=null,saleRows=[],salePageNo=0,saleBusy=false,salePending=null,saleValidated="",saleTimer;
+const saleMax=20, saleStoreKey=()=>"ORVED_MAG_VENDITA_PENDING_TEST_V132:"+saleUid;
+const saleFieldIds=["saleCustomer","saleType","saleRef","saleDate","saleNote"];
+function saleToday(){
+ return new Intl.DateTimeFormat("it-IT",{timeZone:"Europe/Rome",day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date()).split("/").reverse().join("-");
+}
+function saleText(s,max,required=true){return typeof s==="string"&&s===s.trim()&&s.length<=max&&(!required||!!s)&&!/[\u0000-\u001f\u007f]/.test(s);}
+function saleDateOK(s){const n=Date.parse(s+"T00:00:00Z");return /^20\d\d-\d\d-\d\d$/.test(s)&&Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===s;}
+function saleDocFields(){return {cliente:$("saleCustomer").value.trim(),tipo:$("saleType").value,riferimento:$("saleRef").value.trim(),data:$("saleDate").value,nota:$("saleNote").value.trim()};}
+function saleDocOK(d){return d&&saleText(d.cliente,120)&&["DDT","FATTURA"].includes(d.tipo)&&saleText(d.riferimento,100)&&saleDateOK(d.data)&&saleText(d.nota,300,false);}
+function clearSale(){
+ clearTimeout(saleTimer);saleUid="";saleData=null;saleRows=[];salePageNo=0;saleBusy=false;salePending=null;saleValidated="";
+ for(const id of ["salePending","saleDone","saleForm","saleRefresh","saleConfirm","salePaging"])show(id,false);
+ for(const id of ["saleList","saleLines","salePendingInfo","salePendingRows","saleDoneInfo","saleSearchMsg","saleCount","salePage","saleSummary","saleBrand"])$(id).textContent="";
+ for(const id of [...saleFieldIds,"saleQuery"])$(id).value="";
+ $("saleType").value="DDT";$("saleDate").value=saleToday();
+ for(const id of ["saleBack","saleRefresh","saleCheck","saleRetry","saleNew","saleHistory","saleQuery","saleBrand",...saleFieldIds])$(id).disabled=false;
+ $("saleCommit").disabled=true;
+ msg("saleMsg","");msg("saleValidation","");
+}
+function saleSetBusy(b){
+ saleBusy=b;
+ for(const id of ["saleBack","saleRefresh","saleCheck","saleRetry","saleNew","saleHistory","saleQuery","saleBrand",...saleFieldIds])$(id).disabled=b;
+ $("logout").disabled=b;
+ for(const r of saleRows)for(const e of [r.qtyEl,r.locEl,r.removeEl])if(e)e.disabled=b;
+ $("saleCommit").disabled=b||!saleValidated;
+}
+function saleReadPending(){
+ const raw=localStorage.getItem(saleStoreKey());if(raw===null)return null;
+ const x=JSON.parse(raw);
+ if(!x||!x.payload||! /^[a-f0-9]{32}$/.test(x.payload.idOperazione)||typeof x.payload.documento!=="string")throw Error("Memoria vendita non leggibile.");
+ const d=JSON.parse(x.payload.documento);
+ if(!saleDocOK(d)||!Array.isArray(d.righe)||!d.righe.length||d.righe.length>saleMax||d.righe.some(r=>!r||!saleText(r.codice,120)||!saleText(r.idRicambio,120)||!saleText(r.unita,40)||! /^[A-Z0-9_-]{1,60}$/.test(r.origine)||! /^\d{1,7}(?:\.\d{1,6})?$/.test(r.quantita)||!Number.isFinite(r.prima)))throw Error("Memoria vendita non leggibile.");
+ return x;
+}
+function salePersist(x){
+ localStorage.setItem(saleStoreKey(),JSON.stringify(x));
+ const saved=saleReadPending();
+ if(!saved||saved.payload.idOperazione!==x.payload.idOperazione||saved.payload.documento!==x.payload.documento)throw Error("Conservazione vendita non confermata.");
+}
+function saleDrop(x){
+ const saved=saleReadPending();
+ if(saved&&saved.payload.idOperazione===x.payload.idOperazione&&saved.payload.documento===x.payload.documento)localStorage.removeItem(saleStoreKey());
+}
+function saleShowPending(){
+ const d=JSON.parse(salePending.payload.documento);
+ show("saleForm",false);show("saleDone",false);show("saleRefresh",false);show("salePending",true);
+ $("salePendingInfo").textContent=d.cliente+" · "+d.tipo+" "+d.riferimento+" · "+reviewDate(d.data);
+ $("salePendingRows").textContent="";
+ for(const r of d.righe)$("salePendingRows").appendChild(create("div","detail-row",r.codice+" · "+number(Number(r.quantita))+" "+r.unita+" · "+r.origine+" → Cliente"));
+}
+function saleCentral(l){return activeLoc(l)&&String(l.tipo||"").toUpperCase()==="MAGAZZINO"&&/^[A-Z0-9_-]{1,60}$/.test(l.id);}
+function salePartLocs(p){
+ const positive=p.giacenze.filter(g=>g.quantita>0&&!saleData.ubicazioni.some(l=>l.id===g.ubicazione&&activeLoc(l)&&String(l.tipo||"").toUpperCase()==="FURGONE"));
+ if(positive.length!==1)return [];
+ const g=positive[0];
+ return saleData.ubicazioni.filter(l=>saleCentral(l)&&l.id===g.ubicazione&&p.giacenze.filter(x=>x.ubicazione===l.id).length===1);
+}
+function saleFindPart(r){return saleData&&saleData.ricambi.find(p=>p.id===r.id&&p.codice===r.codice);}
+async function loadSale(preserve=false){
+ if(!current()||role!=="Amministratore"||busy||txBusy||receiptBusy||saleBusy)return;
+ if(!preserve)clearSale();
+ screen="sale";show("home",false);show("sale",true);show("saleForm",false);show("saleDone",false);show("saleRefresh",false);saleSetBusy(true);
+ const t=token,req=++seq;msg("saleMsg","Verifica amministratore e disponibilità…");
+ try{
+   const i=await call("identitatecnicomagazzinotest",{token:t});if(req!==seq||!sessionMatches(t)||screen!=="sale")return;
+   if(deny(i)){clearMatching(t);login("Sessione terminata. Accedi nuovamente.");return;}
+   if(!i.ok||i.ambiente!=="TEST"||i.versione!=="1.26"||i.ruolo!=="Amministratore"||!/^[A-Za-z0-9._:-]{1,100}$/.test(i.uid||"")){msg("saleMsg","La vendita è riservata agli amministratori. Verifica le autorizzazioni e accedi nuovamente.","error");return;}
+   saleUid=i.uid;
+   const probe=saleStoreKey()+":probe";localStorage.setItem(probe,"1");localStorage.removeItem(probe);
+   salePending=saleReadPending();
+   if(salePending){saleShowPending();msg("saleMsg","Vendita in attesa di riscontro. Verificala prima di eseguirne un’altra.","warning");return;}
+   const r=await call("giacenzetest",{token:t});if(req!==seq||!sessionMatches(t)||screen!=="sale")return;
+   if(deny(r)){clearMatching(t);login("Sessione terminata. Accedi nuovamente.");return;}
+   saleData=validate(r);
+   fillSelect("saleBrand",Array.from(new Set(r.ricambi.map(p=>p.marca))).sort((a,b)=>a.localeCompare(b,"it")).map(x=>[x,x]),"Tutte le marche",$("saleBrand").value);
+   show("saleForm",true);show("saleRefresh",true);show("salePending",false);lastCheck=Date.now();msg("saleMsg","");
+   renderSaleRows();renderSaleSearch();
+ }catch(_){if(req===seq)msg("saleMsg","Impossibile preparare la vendita. Verifica la connessione e la memoria del browser; non è stato inviato alcun movimento.","error");}
+ finally{if(req===seq){saleSetBusy(false);updateSale();if(saleData&&!salePending&&!$("saleForm").hidden)renderSaleSearch();}}
+}
+function renderSaleSearch(){
+ if(!saleData||screen!=="sale"||salePending)return;
+ const q=norm($("saleQuery").value).split(/\s+/).filter(Boolean),brand=$("saleBrand").value,chosen=new Set(saleRows.map(r=>r.id));
+ const matches=saleData.ricambi.filter(p=>salePartLocs(p).length&&(!brand||p.marca===brand)&&q.every(w=>norm([p.marca,p.descrizione,p.codice].join(" ")).includes(w)));
+ const pages=Math.max(1,Math.ceil(matches.length/PAGE_SIZE));salePageNo=Math.max(0,Math.min(salePageNo,pages-1));
+ $("saleSearchMsg").textContent=matches.length+" ricambi disponibili nel magazzino centrale";
+ $("saleList").textContent="";
+ for(const p of matches.slice(salePageNo*PAGE_SIZE,(salePageNo+1)*PAGE_SIZE)){
+   const btn=create("button","tx-result"),left=create("div"),already=chosen.has(p.id);
+   btn.type="button";left.appendChild(create("strong","",p.marca+" — "+p.descrizione));left.appendChild(create("small","",p.codice));const l=salePartLocs(p)[0],g=p.giacenze.find(x=>x.ubicazione===l.id);left.appendChild(create("small","","Disponibili: "+number(g.quantita)+" "+p.unita+" · "+l.id));btn.appendChild(left);
+   btn.appendChild(create("span","",already?"Già inserito":"+ Aggiungi"));
+   btn.disabled=already||saleRows.length>=saleMax||saleBusy;
+   btn.onclick=()=>addSaleRow(p);$("saleList").appendChild(btn);
+ }
+ if(!matches.length)$("saleList").appendChild(create("p","sub","Nessun ricambio disponibile nel magazzino centrale con questi filtri."));
+ show("salePaging",pages>1);$("salePage").textContent=(salePageNo+1)+" / "+pages;$("salePrev").disabled=salePageNo===0;$("saleNext").disabled=salePageNo>=pages-1;
+}
+function addSaleRow(p){
+ if(!current()||role!=="Amministratore"||saleBusy||salePending||saleRows.length>=saleMax||saleRows.some(r=>r.id===p.id))return;
+ const ls=salePartLocs(p);if(ls.length!==1)return;
+ saleRows.push({id:p.id,codice:p.codice,qty:"1",loc:ls[0].id});
+ renderSaleRows();renderSaleSearch();
+}
+function renderSaleRows(){
+ $("saleCount").textContent=saleRows.length+" / "+saleMax;$("saleLines").textContent="";
+ if(!saleRows.length)$("saleLines").appendChild(create("div","empty","Nessun ricambio inserito. Seleziona un articolo dal catalogo."));
+ for(const r of saleRows){
+   const part=saleFindPart(r),card=create("article","result sale-line"),head=create("div","result-top"),name=create("div"),remove=create("button","","Rimuovi");
+   remove.type="button";remove.onclick=()=>{if(saleBusy||salePending||!current())return;saleRows=saleRows.filter(x=>x!==r);renderSaleRows();renderSaleSearch();};r.removeEl=remove;
+   name.appendChild(create("div","part-desc",part?part.marca+" — "+part.descrizione:r.codice));name.appendChild(create("div","part-code",r.codice));head.appendChild(name);head.appendChild(remove);card.appendChild(head);
+   const fields=create("div","sale-line-fields"),a=create("div"),b=create("div"),qty=create("input"),location=create("select");
+   a.appendChild(create("label","","Quantità"+(part?" ("+part.unita+")":"")));qty.type="text";qty.inputMode="decimal";qty.value=r.qty;qty.setAttribute("aria-label","Quantità "+r.codice);a.appendChild(qty);
+   b.appendChild(create("label","","Ubicazione di prelievo"));location.setAttribute("aria-label","Ubicazione di prelievo "+r.codice);opt(location,"","Scegli ubicazione");
+   const ls=part?salePartLocs(part):[];for(const l of ls)opt(location,l.id,txLabel(l));
+   if(!ls.some(l=>l.id===r.loc))r.loc=ls.length===1?ls[0].id:"";
+   location.value=r.loc;b.appendChild(location);fields.appendChild(a);fields.appendChild(b);card.appendChild(fields);
+   const preview=create("div","sale-balance");card.appendChild(preview);r.qtyEl=qty;r.locEl=location;r.previewEl=preview;
+   qty.oninput=()=>{r.qty=qty.value;updateSale();};location.onchange=()=>{r.loc=location.value;updateSale();};
+   $("saleLines").appendChild(card);
+ }
+ updateSale();
+}
+function saleLinePayload(r){
+ const p=saleFindPart(r),q=r.qty.trim().replace(",",".");
+ if(!p||!salePartLocs(p).some(l=>l.id===r.loc)||! /^\d{1,7}(?:\.\d{1,6})?$/.test(q)||Number(q)<=0||Number(q)>1000000||(/^pezz[oi]$/i.test(p.unita)&&!Number.isSafeInteger(Number(q))))return null;
+ const g=p.giacenze.find(x=>x.ubicazione===r.loc),prima=g?g.quantita:0,a=prima-Number(q);
+ if(!g||Number(q)>prima||!Number.isFinite(a)||a<0||a>=prima)return null;
+ return {idRicambio:p.id,codice:p.codice,unita:p.unita,origine:r.loc,quantita:q,prima};
+}
+function salePayload(){
+ const d=saleDocFields(),righe=saleRows.map(saleLinePayload);
+ if(!saleDocOK(d)||!righe.length||righe.length>saleMax||righe.some(r=>!r))return null;
+ return {...d,righe};
+}
+function updateSale(){
+ saleValidated="";$("saleCommit").disabled=true;
+ if(screen!=="sale"||salePending||!saleData||$("saleForm").hidden)return;
+ for(const r of saleRows){
+   const p=saleFindPart(r),line=saleLinePayload(r),g=p&&p.giacenze.find(x=>x.ubicazione===r.loc),attempted=Number(r.qty.trim().replace(",","."));
+   if(r.previewEl){
+     r.previewEl.textContent=line?"Giacenza "+line.origine+": "+number(line.prima)+" → "+number(line.prima-Number(line.quantita))+" "+line.unita:
+       !p?"Articolo non più disponibile: rimuovilo e riprova.":!salePartLocs(p).length?"Ricambio non disponibile o ubicazione da verificare." :g&&Number.isFinite(attempted)&&attempted>g.quantita?"Disponibilità insufficiente: "+number(g.quantita)+" "+p.unita+".":"Inserisci una quantità valida.";
+     r.previewEl.className="sale-balance"+(line?" good":" issue");
+   }
+ }
+ const d=salePayload();
+ show("saleConfirm",!!d);
+ msg("saleValidation",d?"":!saleRows.length?"":!saleDocOK(saleDocFields())?"Completa i dati del documento.":"Completa tutte le quantità e le ubicazioni di prelievo.","warning");
+ if(!d)return;
+ $("saleSummary").textContent=d.cliente+" · "+d.tipo+" "+d.riferimento+" · "+d.righe.length+(d.righe.length===1?" ricambio":" ricambi");
+ if(!saleBusy&&role==="Amministratore"&&saleUid){saleValidated=JSON.stringify(d);$("saleCommit").disabled=false;}
+}
+async function saleCommit(){
+ if(!current()||role!=="Amministratore"||saleBusy||salePending||!saleUid)return;
+ const d=salePayload();if(!d||JSON.stringify(d)!==saleValidated)return;
+ try{
+   const prior=saleReadPending();if(prior){salePending=prior;saleShowPending();msg("saleMsg","Esiste una vendita in attesa di riscontro.","warning");return;}
+   const x={payload:{idOperazione:newOperationId(),documento:JSON.stringify(d)}};
+   salePersist(x);salePending=x;saleShowPending();await saleSubmit(false);
+ }catch(_){msg("saleMsg","Impossibile conservare la richiesta. Nessun nuovo invio avviato.","error");}
+}
+async function saleSubmit(check){
+ if(!current()||role!=="Amministratore"||saleBusy||!salePending||!saleUid)return;
+ const x=salePending,t=token,req=++seq;
+ saleSetBusy(true);msg("saleMsg",check?"Verifica del registro…":"Registrazione della vendita in corso…");
+ try{
+   const r=await call(check?"verificastatovenditaricambitest":"venditaricambitest",{token:t,...x.payload},MAG_API,90000);
+   if(req!==seq||!sessionMatches(t)||screen!=="sale")return;
+   if(deny(r)||r.stato==="ACCESSO_NEGATO"){clearMatching(t);login("Sessione terminata. Dopo il login verifica la vendita in attesa.");return;}
+   if(r.ambiente!=="TEST"||r.versione!=="1.32")throw Error("Risposta non valida.");
+   const d=JSON.parse(x.payload.documento);
+   if(r.ok&&r.stato==="REGISTRATO"&&r.idOperazione===x.payload.idOperazione&&r.righe===d.righe.length){
+     saleDrop(x);salePending=null;saleRows=[];saleValidated="";
+     show("salePending",false);show("saleForm",false);show("saleDone",true);show("saleRefresh",false);
+     $("saleDoneInfo").textContent=d.cliente+" · "+d.tipo+" "+d.riferimento+" · "+r.righe+" ricambi registrati.";
+     msg("saleMsg",r.messaggio,"ok");
+   }else if(!r.ok&&(r.stato==="RIFIUTATO"||r.stato==="DOCUMENTO_GIA_REGISTRATO")){
+     // Il server ha risposto dopo il controllo del registro e non ha eseguito la nuova vendita.
+     saleDrop(x);salePending=null;show("salePending",false);show("saleForm",!!saleData);show("saleRefresh",true);
+     if(!saleRows.length){
+       $("saleCustomer").value=d.cliente;$("saleType").value=d.tipo;$("saleRef").value=d.riferimento;$("saleDate").value=d.data;$("saleNote").value=d.nota;
+       saleRows=d.righe.map(line=>({id:line.idRicambio,codice:line.codice,qty:line.quantita,loc:line.origine}));
+     }
+     if(saleData){renderSaleRows();renderSaleSearch();}
+     msg("saleMsg",r.messaggio+" Aggiorna le giacenze prima di una nuova conferma.","warning");
+     saleData=null;saleValidated="";show("saleForm",false);show("saleConfirm",false);
+   }else{
+     msg("saleMsg",r.messaggio||"Esito non confermato. Verifica o ripeti lo stesso invio.","warning");
+   }
+ }catch(_){if(req===seq)msg("saleMsg","Risposta non confermata. Non creare una nuova vendita: verifica o ripeti questa richiesta.","warning");}
+ finally{if(req===seq){saleSetBusy(false);updateSale();}}
+}
+$("openSale").onclick=()=>loadSale();$("saleNew").onclick=()=>loadSale();
+$("saleRefresh").onclick=()=>loadSale(true);
+$("saleCommit").onclick=saleCommit;$("saleCheck").onclick=()=>saleSubmit(true);$("saleRetry").onclick=()=>saleSubmit(false);
+$("saleQuery").oninput=()=>{clearTimeout(saleTimer);saleTimer=setTimeout(()=>{salePageNo=0;renderSaleSearch();},100);};
+$("saleBrand").onchange=()=>{salePageNo=0;renderSaleSearch();};
+$("salePrev").onclick=()=>{salePageNo--;renderSaleSearch();};$("saleNext").onclick=()=>{salePageNo++;renderSaleSearch();};
+for(const id of saleFieldIds){$(id).oninput=updateSale;$(id).onchange=updateSale;}
+$("saleBack").onclick=()=>{
+ if(saleBusy)return;
+ if(!salePending&&$("saleDone").hidden&&(saleRows.length||$("saleCustomer").value.trim()||$("saleRef").value.trim())&&!window.confirm("Abbandonare la vendita non ancora registrata? I dati della bozza andranno persi."))return;
+ seq++;clearSale();screen="home";show("sale",false);show("home",true);
+};
+$("saleHistory").onclick=()=>{if(saleBusy)return;clearSale();show("sale",false);loadHistory();};
+
+
+window.addEventListener("storage",e=>{if(e.key===KEY||e.key===null)sync();else if(screen==="transfer"&&txUid&&e.key===txStoreKey()&&!txBusy)loadTransfer();else if(screen==="receipt"&&receiptUid&&e.key===receiptStoreKey()&&!receiptBusy)loadReceipt(true);else if(screen==="sale"&&saleUid&&e.key===saleStoreKey()&&!saleBusy)loadSale(true);});window.addEventListener("focus",sync);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();});
 setInterval(()=>{if(!document.hidden)sync();},1000);
 try{sessionStorage.setItem(KEY+":probe","1");sessionStorage.removeItem(KEY+":probe");}catch(_){storageOK=false;}
 const initial=readSession();if(initial)adoptSession(initial);else login();
