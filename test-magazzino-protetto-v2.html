@@ -75,7 +75,7 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 </style>
 </head>
 <body><main class="app">
-<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.32</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
+<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.32a</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
 <div id="sessionMsg" class="notice" role="status" aria-live="polite">Verifica sessione…</div>
 <section class="card login" id="login" hidden>
 <h1>Accesso tecnico</h1><p class="sub">Usa la stessa email autorizzata per gli interventi.</p>
@@ -1087,11 +1087,11 @@ function renderSaleSearch(){
  const q=norm($("saleQuery").value).split(/\s+/).filter(Boolean),brand=$("saleBrand").value,chosen=new Set(saleRows.map(r=>r.id));
  const matches=saleData.ricambi.filter(p=>salePartLocs(p).length&&(!brand||p.marca===brand)&&q.every(w=>norm([p.marca,p.descrizione,p.codice].join(" ")).includes(w)));
  const pages=Math.max(1,Math.ceil(matches.length/PAGE_SIZE));salePageNo=Math.max(0,Math.min(salePageNo,pages-1));
- $("saleSearchMsg").textContent=matches.length+" ricambi disponibili nel magazzino centrale";
+ $("saleSearchMsg").textContent=matches.length+(matches.length===1?" ricambio disponibile nel magazzino centrale":" ricambi disponibili nel magazzino centrale");
  $("saleList").textContent="";
  for(const p of matches.slice(salePageNo*PAGE_SIZE,(salePageNo+1)*PAGE_SIZE)){
    const btn=create("button","tx-result"),left=create("div"),already=chosen.has(p.id);
-   btn.type="button";left.appendChild(create("strong","",p.marca+" — "+p.descrizione));left.appendChild(create("small","",p.codice));const l=salePartLocs(p)[0],g=p.giacenze.find(x=>x.ubicazione===l.id);left.appendChild(create("small","","Disponibili: "+number(g.quantita)+" "+p.unita+" · "+l.id));btn.appendChild(left);
+   btn.type="button";left.appendChild(create("strong","",p.marca+" — "+p.descrizione));const l=salePartLocs(p)[0],g=p.giacenze.find(x=>x.ubicazione===l.id);left.appendChild(create("small","",p.codice+" · Disponibili: "+number(g.quantita)+" "+p.unita+" · "+l.id));btn.appendChild(left);
    btn.appendChild(create("span","",already?"Già inserito":"+ Aggiungi"));
    btn.disabled=already||saleRows.length>=saleMax||saleBusy;
    btn.onclick=()=>addSaleRow(p);$("saleList").appendChild(btn);
