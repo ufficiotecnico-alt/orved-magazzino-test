@@ -72,10 +72,12 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 .hist-kind.vendita{background:#f4e8df;color:#78482e}
 @media(max-width:480px){.sale-fields{grid-template-columns:1fr 1fr}.sale-line-fields{grid-template-columns:1fr}.sale-doc,.sale-search{padding:12px}.sale-fields label{font-size:12px}.sale-fields input,.sale-fields select{padding:9px 8px;min-width:0}}
 @media(max-width:340px){.sale-fields{grid-template-columns:1fr}}
+.receipt-search-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.receipt-search-head h2{margin-bottom:0}.receipt-create-btn{color:#255b51;border-color:#a6c5b9;background:#edf5ee;white-space:nowrap;min-height:44px}.receipt-create-panel{margin-top:12px;padding:14px;border:1px solid #a6c5b9;border-radius:10px;background:#f4f8f6}.receipt-create-panel h2{color:#255b51}.receipt-create-panel .tx-actions button{min-width:0}
+@media(max-width:480px){.receipt-search-head{flex-wrap:wrap}.receipt-create-btn{font-size:14px}.receipt-create-panel{padding:10px}.receipt-create-panel .tx-actions{flex-direction:column}}
 </style>
 </head>
 <body><main class="app">
-<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.32a</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
+<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.33</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
 <div id="sessionMsg" class="notice" role="status" aria-live="polite">Verifica sessione…</div>
 <section class="card login" id="login" hidden>
 <h1>Accesso tecnico</h1><p class="sub">Usa la stessa email autorizzata per gli interventi.</p>
@@ -207,10 +209,24 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 <div><label for="receiptDate">Data documento</label><input id="receiptDate" type="date"></div><div><label for="receiptNote">Nota (facoltativa)</label><input id="receiptNote" type="text" maxlength="300" autocomplete="off"></div></div>
 </div>
 <div class="card receipt-search">
-<h2>Aggiungi ricambi</h2>
+<div class="receipt-search-head"><h2>Aggiungi ricambi</h2><button id="receiptCreateOpen" type="button" class="receipt-create-btn">+ Nuovo ricambio</button></div>
 <div class="receipt-fields"><div><label for="receiptQuery">Cerca ricambio</label><input id="receiptQuery" type="search" autocomplete="off" placeholder="Codice, marca o descrizione"></div><div><label for="receiptBrand">Marca</label><select id="receiptBrand"></select></div></div>
 <div id="receiptSearchMsg" class="sub" aria-live="polite"></div><div id="receiptList" class="tx-results"></div>
 <div id="receiptPaging" class="paging" hidden><button id="receiptPrev" type="button">‹ Indietro</button><span id="receiptPage" class="sub"></span><button id="receiptNext" type="button">Avanti ›</button></div>
+<div id="receiptCreatePanel" class="receipt-create-panel" hidden>
+<h2>Nuovo ricambio</h2><div id="receiptCreateInfo" class="notice warning" role="status" hidden></div>
+<div class="receipt-fields" id="receiptCreateFields">
+<div><label for="receiptNewBrand">Marca</label><input id="receiptNewBrand" type="text" list="receiptNewBrands" maxlength="80" autocomplete="off" placeholder="Es. ORVED"><datalist id="receiptNewBrands"></datalist></div>
+<div><label for="receiptNewCode">Codice ricambio (TEST-)</label><input id="receiptNewCode" type="text" maxlength="86" autocomplete="off" placeholder="TEST-"></div>
+<div class="receipt-full"><label for="receiptNewDesc">Descrizione definitiva</label><input id="receiptNewDesc" type="text" maxlength="300" autocomplete="off"></div>
+<div><label for="receiptNewUnit">Unità di misura</label><select id="receiptNewUnit"><option value="pezzi">pezzi</option><option value="m">metri (m)</option><option value="Kg">chilogrammi (Kg)</option><option value="l">litri (l)</option></select></div>
+<div><label for="receiptNewMin">Scorta minima (facoltativa)</label><input id="receiptNewMin" type="text" inputmode="decimal" placeholder="Es. 2" maxlength="15"></div>
+</div>
+<p class="sub" style="margin-top:8px">Il ricambio viene creato nelle due anagrafiche. La giacenza resta zero fino alla conferma del carico.</p>
+<div id="receiptCreateValidation" class="notice warning" role="status" hidden></div>
+<div id="receiptCreateActions" class="tx-actions"><button id="receiptCreateCancel" type="button">Annulla</button><button id="receiptCreateCommit" type="button" class="primary" disabled>Crea e aggiungi al documento</button></div>
+<div id="receiptCreatePendingActions" class="tx-actions" hidden><button id="receiptCreateCheck" type="button">Verifica creazione</button><button id="receiptCreateRetry" type="button" class="primary">Ripeti lo stesso invio</button></div>
+</div>
 </div>
 <div class="results-heading"><h2>Ricambi nel documento</h2><span id="receiptCount" class="sub" aria-live="polite"></span></div>
 <div id="receiptLines" class="results-list"></div>
@@ -793,6 +809,9 @@ $("reviewReason").oninput=updateReviewConfirm;$("reviewCommit").onclick=commitRe
 $("reviewCancel").onclick=()=>{if(reviewSending)return;const wasUncertain=reviewUncertain;clearReviewEditor();$("reviewRefresh").disabled=false;if(wasUncertain)return loadReview();renderReview();};
 // V1.31 — carico documentale, con stati caricamento / bozza / invio pendente / esito.
 let receiptUid="",receiptData=null,receiptRows=[],receiptPageNo=0,receiptBusy=false,receiptPending=null,receiptValidated="",receiptTimer;
+let receiptCreationOpen=false, receiptCreationPending=null;
+const receiptCreationKey=()=> "ORVED_MAG_CREATE_PENDING_TEST_V133:"+receiptUid;
+const receiptCreationIds=["receiptNewBrand","receiptNewCode","receiptNewDesc","receiptNewUnit","receiptNewMin"];
 const receiptMax=20, receiptStoreKey=()=>"ORVED_MAG_CARICO_PENDING_TEST_V131:"+receiptUid;
 const receiptFieldIds=["receiptSupplier","receiptType","receiptRef","receiptDate","receiptNote"];
 function receiptToday(){
@@ -803,6 +822,7 @@ function receiptDateOK(s){const n=Date.parse(s+"T00:00:00Z");return /^20\d\d-\d\
 function receiptDocFields(){return {fornitore:$("receiptSupplier").value.trim(),tipo:$("receiptType").value,riferimento:$("receiptRef").value.trim(),data:$("receiptDate").value,nota:$("receiptNote").value.trim()};}
 function receiptDocOK(d){return d&&receiptText(d.fornitore,120)&&["DDT","FATTURA"].includes(d.tipo)&&receiptText(d.riferimento,100)&&receiptDateOK(d.data)&&receiptText(d.nota,300,false);}
 function clearReceipt(){
+ receiptCreationOpen=false;receiptCreationPending=null;resetReceiptCreation();
  clearTimeout(receiptTimer);receiptUid="";receiptData=null;receiptRows=[];receiptPageNo=0;receiptBusy=false;receiptPending=null;receiptValidated="";
  for(const id of ["receiptPending","receiptDone","receiptForm","receiptRefresh","receiptConfirm","receiptPaging"])show(id,false);
  for(const id of ["receiptList","receiptLines","receiptPendingInfo","receiptPendingRows","receiptDoneInfo","receiptSearchMsg","receiptCount","receiptPage","receiptSummary","receiptBrand"])$(id).textContent="";
@@ -817,7 +837,7 @@ function receiptSetBusy(b){
  for(const id of ["receiptBack","receiptRefresh","receiptCheck","receiptRetry","receiptNew","receiptHistory","receiptQuery","receiptBrand",...receiptFieldIds])$(id).disabled=b;
  $("logout").disabled=b;
  for(const r of receiptRows)for(const e of [r.qtyEl,r.locEl,r.removeEl])if(e)e.disabled=b;
- $("receiptCommit").disabled=b||!receiptValidated;
+ $("receiptCommit").disabled=b||!receiptValidated;receiptCreationControls();
 }
 function receiptReadPending(){
  const raw=localStorage.getItem(receiptStoreKey());if(raw===null)return null;
@@ -865,12 +885,15 @@ async function loadReceipt(preserve=false){
    const probe=receiptStoreKey()+":probe";localStorage.setItem(probe,"1");localStorage.removeItem(probe);
    receiptPending=receiptReadPending();
    if(receiptPending){receiptShowPending();msg("receiptMsg","Carico in attesa di riscontro. Verificalo prima di eseguirne un altro.","warning");return;}
+   const savedCreation=readReceiptCreation();
+   if(savedCreation){receiptCreationPending=savedCreation;receiptCreationOpen=true;restoreReceiptDraft(savedCreation.draft);fillReceiptCreation(JSON.parse(savedCreation.payload.articolo));}
    const r=await call("giacenzetest",{token:t});if(req!==seq||!sessionMatches(t)||screen!=="receipt")return;
    if(deny(r)){clearMatching(t);login("Sessione terminata. Accedi nuovamente.");return;}
    receiptData=validate(r);
    fillSelect("receiptBrand",Array.from(new Set(r.ricambi.map(p=>p.marca))).sort((a,b)=>a.localeCompare(b,"it")).map(x=>[x,x]),"Tutte le marche",$("receiptBrand").value);
    show("receiptForm",true);show("receiptRefresh",true);show("receiptPending",false);lastCheck=Date.now();msg("receiptMsg","");
-   renderReceiptRows();renderReceiptSearch();
+   renderReceiptRows();renderReceiptSearch();receiptCreationControls();
+   if(savedCreation)msg("receiptCreateInfo","Creazione in attesa di riscontro. Verifica o ripeti lo stesso invio.","warning");
  }catch(_){if(req===seq)msg("receiptMsg","Impossibile preparare il carico. Verifica la connessione e la memoria del browser; non è stato inviato alcun movimento.","error");}
  finally{if(req===seq){receiptSetBusy(false);updateReceipt();if(receiptData&&!receiptPending&&!$("receiptForm").hidden)renderReceiptSearch();}}
 }
@@ -885,14 +908,14 @@ function renderReceiptSearch(){
    const btn=create("button","tx-result"),left=create("div"),already=chosen.has(p.id);
    btn.type="button";left.appendChild(create("strong","",p.marca+" — "+p.descrizione));left.appendChild(create("small","",p.codice));btn.appendChild(left);
    btn.appendChild(create("span","",already?"Già inserito":"+ Aggiungi"));
-   btn.disabled=already||receiptRows.length>=receiptMax||receiptBusy;
+   btn.disabled=already||receiptRows.length>=receiptMax||receiptBusy||receiptCreationOpen;
    btn.onclick=()=>addReceiptRow(p);$("receiptList").appendChild(btn);
  }
  if(!matches.length)$("receiptList").appendChild(create("p","sub","Nessun ricambio trovato."));
  show("receiptPaging",pages>1);$("receiptPage").textContent=(receiptPageNo+1)+" / "+pages;$("receiptPrev").disabled=receiptPageNo===0;$("receiptNext").disabled=receiptPageNo>=pages-1;
 }
 function addReceiptRow(p){
- if(!current()||role!=="Amministratore"||receiptBusy||receiptPending||receiptRows.length>=receiptMax||receiptRows.some(r=>r.id===p.id))return;
+ if(!current()||role!=="Amministratore"||receiptBusy||receiptPending||receiptCreationOpen||receiptRows.length>=receiptMax||receiptRows.some(r=>r.id===p.id))return;
  const ls=receiptPartLocs(p),known=ls.filter(l=>p.giacenze.some(g=>g.ubicazione===l.id));
  receiptRows.push({id:p.id,codice:p.codice,qty:"1",loc:ls.length===1?ls[0].id:known.length===1?known[0].id:""});
  renderReceiptRows();renderReceiptSearch();
@@ -902,7 +925,7 @@ function renderReceiptRows(){
  if(!receiptRows.length)$("receiptLines").appendChild(create("div","empty","Nessun ricambio inserito. Seleziona un articolo dal catalogo."));
  for(const r of receiptRows){
    const part=receiptFindPart(r),card=create("article","result receipt-line"),head=create("div","result-top"),name=create("div"),remove=create("button","","Rimuovi");
-   remove.type="button";remove.onclick=()=>{if(receiptBusy||receiptPending||!current())return;receiptRows=receiptRows.filter(x=>x!==r);renderReceiptRows();renderReceiptSearch();};r.removeEl=remove;
+   remove.type="button";remove.onclick=()=>{if(receiptBusy||receiptPending||receiptCreationOpen||!current())return;receiptRows=receiptRows.filter(x=>x!==r);renderReceiptRows();renderReceiptSearch();};r.removeEl=remove;
    name.appendChild(create("div","part-desc",part?part.marca+" — "+part.descrizione:r.codice));name.appendChild(create("div","part-code",r.codice));head.appendChild(name);head.appendChild(remove);card.appendChild(head);
    const fields=create("div","receipt-line-fields"),a=create("div"),b=create("div"),qty=create("input"),location=create("select");
    a.appendChild(create("label","","Quantità"+(part?" ("+part.unita+")":"")));qty.type="text";qty.inputMode="decimal";qty.value=r.qty;qty.setAttribute("aria-label","Quantità "+r.codice);a.appendChild(qty);
@@ -914,7 +937,7 @@ function renderReceiptRows(){
    qty.oninput=()=>{r.qty=qty.value;updateReceipt();};location.onchange=()=>{r.loc=location.value;updateReceipt();};
    $("receiptLines").appendChild(card);
  }
- updateReceipt();
+ updateReceipt();receiptCreationControls();
 }
 function receiptLinePayload(r){
  const p=receiptFindPart(r),q=r.qty.trim().replace(",",".");
@@ -931,6 +954,7 @@ function receiptPayload(){
 function updateReceipt(){
  receiptValidated="";$("receiptCommit").disabled=true;
  if(screen!=="receipt"||receiptPending||!receiptData||$("receiptForm").hidden)return;
+ if(receiptCreationOpen){show("receiptConfirm",false);return;}
  for(const r of receiptRows){
    const p=receiptFindPart(r),line=receiptLinePayload(r);
    if(r.previewEl){
@@ -947,7 +971,8 @@ function updateReceipt(){
  if(!receiptBusy&&role==="Amministratore"&&receiptUid){receiptValidated=JSON.stringify(d);$("receiptCommit").disabled=false;}
 }
 async function receiptCommit(){
- if(!current()||role!=="Amministratore"||receiptBusy||receiptPending||!receiptUid)return;
+ if(!current()||role!=="Amministratore"||receiptBusy||receiptPending||receiptCreationOpen||!receiptUid)return;
+ try{if(readReceiptCreation()){await loadReceipt(true);return;}}catch(_){msg("receiptMsg","Memoria creazione non leggibile. Nessun carico inviato.","error");return;}
  const d=receiptPayload();if(!d||JSON.stringify(d)!==receiptValidated)return;
  try{
    const prior=receiptReadPending();if(prior){receiptPending=prior;receiptShowPending();msg("receiptMsg","Esiste un carico in attesa di riscontro.","warning");return;}
@@ -995,10 +1020,129 @@ $("receiptPrev").onclick=()=>{receiptPageNo--;renderReceiptSearch();};$("receipt
 for(const id of receiptFieldIds){$(id).oninput=updateReceipt;$(id).onchange=updateReceipt;}
 $("receiptBack").onclick=()=>{
  if(receiptBusy)return;
- if(!receiptPending&&$("receiptDone").hidden&&(receiptRows.length||$("receiptSupplier").value.trim()||$("receiptRef").value.trim())&&!window.confirm("Abbandonare il carico non ancora registrato? I dati della bozza andranno persi."))return;
+ if(!receiptPending&&!receiptCreationPending&&$("receiptDone").hidden&&(receiptRows.length||$("receiptSupplier").value.trim()||$("receiptRef").value.trim())&&!window.confirm("Abbandonare il carico non ancora registrato? I dati della bozza andranno persi."))return;
  seq++;clearReceipt();screen="home";show("receipt",false);show("home",true);
 };
 $("receiptHistory").onclick=()=>{if(receiptBusy)return;clearReceipt();show("receipt",false);loadHistory();};
+// V1.33 — creazione dal carico: memorizza la richiesta e la bozza originale
+// prima della scrittura; la ripresa non crea un nuovo identificativo.
+function receiptNewArticle(){
+ return {codice:$("receiptNewCode").value.trim().toUpperCase(),marca:$("receiptNewBrand").value.trim().normalize("NFKC").replace(/\s+/g," ").toUpperCase(),
+   descrizione:$("receiptNewDesc").value.trim(),unita:$("receiptNewUnit").value,minimo:$("receiptNewMin").value.trim().replace(",",".")};
+}
+function receiptNewArticleOK(a){
+ return !!a&&/^TEST-[A-Z0-9][A-Z0-9._-]{0,80}$/.test(a.codice)&&receiptText(a.marca,80)&&receiptText(a.descrizione,300)&&
+   ["pezzi","m","Kg","l"].includes(a.unita)&&typeof a.minimo==="string"&&(a.minimo===""||/^(0|[1-9]\d{0,6})(?:\.\d{1,6})?$/.test(a.minimo)&&Number(a.minimo)<=1000000&&(a.unita!=="pezzi"||Number.isSafeInteger(Number(a.minimo))));
+}
+function fillReceiptCreation(a){
+ $("receiptNewCode").value=a.codice;$("receiptNewBrand").value=a.marca;$("receiptNewDesc").value=a.descrizione;$("receiptNewUnit").value=a.unita;$("receiptNewMin").value=a.minimo;
+}
+function resetReceiptCreation(){
+ fillReceiptCreation({codice:"TEST-",marca:"",descrizione:"",unita:"pezzi",minimo:""});$("receiptNewBrands").textContent="";
+ show("receiptCreatePanel",false);show("receiptCreatePendingActions",false);show("receiptCreateActions",true);
+ $("receiptCreateCommit").disabled=true;msg("receiptCreateInfo","");msg("receiptCreateValidation","");
+}
+function receiptDraft(){
+ return {fields:receiptFieldIds.map(id=>$(id).value),query:$("receiptQuery").value,brand:$("receiptBrand").value,
+   rows:receiptRows.map(r=>({id:r.id,codice:r.codice,qty:r.qty,loc:r.loc}))};
+}
+function restoreReceiptDraft(d){
+ for(let i=0;i<receiptFieldIds.length;i++)$(receiptFieldIds[i]).value=d.fields[i];
+ $("receiptQuery").value=d.query;$("receiptBrand").value=d.brand;receiptRows=d.rows.map(r=>({...r}));
+}
+function readReceiptCreation(){
+ const raw=localStorage.getItem(receiptCreationKey());if(raw===null)return null;
+ const x=JSON.parse(raw),d=x&&x.draft,p=x&&x.payload;
+ if(!p||! /^[a-f0-9]{32}$/.test(p.idOperazione)||typeof p.articolo!=="string"||!receiptNewArticleOK(JSON.parse(p.articolo))||
+   !d||!Array.isArray(d.fields)||d.fields.length!==receiptFieldIds.length||d.fields.some(v=>typeof v!=="string"||v.length>300)||
+   typeof d.query!=="string"||d.query.length>2000||typeof d.brand!=="string"||d.brand.length>120||!Array.isArray(d.rows)||d.rows.length>=receiptMax||
+   d.rows.some(r=>!r||!receiptText(r.id,120)||!receiptText(r.codice,120)||typeof r.qty!=="string"||r.qty.length>128||typeof r.loc!=="string"||r.loc.length>60))
+   throw Error("Memoria creazione non leggibile.");
+ return x;
+}
+function saveReceiptCreation(x){
+ localStorage.setItem(receiptCreationKey(),JSON.stringify(x));
+ const saved=readReceiptCreation();
+ if(!saved||JSON.stringify(saved)!==JSON.stringify(x))throw Error("Creazione non conservata.");
+}
+function dropReceiptCreation(x){
+ const saved=readReceiptCreation();
+ if(saved&&saved.payload.idOperazione===x.payload.idOperazione&&saved.payload.articolo===x.payload.articolo)localStorage.removeItem(receiptCreationKey());
+}
+function receiptCreationControls(){
+ const open=receiptCreationOpen,pending=!!receiptCreationPending,b=receiptBusy;
+ show("receiptCreatePanel",open);show("receiptCreateActions",open&&!pending);show("receiptCreatePendingActions",open&&pending);
+ $("receiptCreateOpen").disabled=b||open||!!receiptPending||receiptRows.length>=receiptMax||!receiptData;
+ for(const id of receiptCreationIds)$(id).disabled=b||pending;
+ for(const id of ["receiptCreateCancel","receiptCreateCheck","receiptCreateRetry"])$(id).disabled=b;
+ if(open){
+   for(const id of ["receiptQuery","receiptBrand",...receiptFieldIds])$(id).disabled=true;
+   for(const r of receiptRows)for(const e of [r.qtyEl,r.locEl,r.removeEl])if(e)e.disabled=true;
+   $("receiptCommit").disabled=true;show("receiptConfirm",false);
+   if(receiptData){$("receiptNewBrands").textContent="";for(const v of Array.from(new Set(receiptData.ricambi.map(p=>p.marca))).sort())opt($("receiptNewBrands"),v,v);}
+ }else if(!b){
+   for(const id of ["receiptQuery","receiptBrand",...receiptFieldIds])$(id).disabled=false;
+   for(const r of receiptRows)for(const e of [r.qtyEl,r.locEl,r.removeEl])if(e)e.disabled=false;
+ }
+ updateReceiptCreation();
+}
+function updateReceiptCreation(){
+ const a=receiptNewArticle(),ok=receiptNewArticleOK(a),duplicate=!!receiptData&&receiptData.ricambi.some(p=>norm(p.codice)===norm(a.codice));
+ $("receiptCreateCommit").disabled=receiptBusy||!receiptCreationOpen||!!receiptCreationPending||!ok||duplicate||role!=="Amministratore";
+ msg("receiptCreateValidation",receiptCreationOpen&&!receiptCreationPending?(duplicate?"Codice già in anagrafica. Seleziona il ricambio esistente.":!ok?"Completa marca, codice TEST-, descrizione e unità; per i pezzi usa una scorta intera.":""):"","warning");
+}
+async function openReceiptCreation(){
+ if(!current()||role!=="Amministratore"||receiptBusy||receiptPending||receiptCreationOpen||!receiptData||receiptRows.length>=receiptMax)return;
+ try{const saved=readReceiptCreation();if(saved){await loadReceipt(true);return;}}
+ catch(_){msg("receiptMsg","Memoria creazione non leggibile. Verifica prima di procedere.","error");return;}
+ resetReceiptCreation();receiptCreationOpen=true;$("receiptNewBrand").value=$("receiptBrand").value;
+ const q=$("receiptQuery").value.trim().toUpperCase();if(/^TEST-[A-Z0-9][A-Z0-9._-]{0,80}$/.test(q))$("receiptNewCode").value=q;
+ receiptCreationControls();renderReceiptSearch();updateReceipt();
+}
+async function commitReceiptCreation(){
+ if(!current()||role!=="Amministratore"||receiptBusy||!receiptCreationOpen||receiptCreationPending||$("receiptCreateCommit").disabled)return;
+ try{
+   if(readReceiptCreation()){await loadReceipt(true);return;}
+   const a=receiptNewArticle();if(!receiptNewArticleOK(a))return;
+   const x={payload:{idOperazione:newOperationId(),articolo:JSON.stringify(a)},draft:receiptDraft()};
+   saveReceiptCreation(x);receiptCreationPending=x;receiptCreationControls();await submitReceiptCreation(false);
+ }catch(_){msg("receiptCreateInfo","Impossibile conservare la richiesta. Nessun nuovo invio avviato.","error");}
+}
+async function submitReceiptCreation(check){
+ if(!current()||role!=="Amministratore"||receiptBusy||!receiptCreationPending||!receiptUid)return;
+ const x=receiptCreationPending,t=token,req=++seq,a=JSON.parse(x.payload.articolo);
+ receiptSetBusy(true);msg("receiptCreateInfo",check?"Verifica creazione in corso…":"Creazione nelle due anagrafiche in corso…");
+ try{
+   const r=await call(check?"verificastatocreazionecaricotest":"crearicambiodacaricotest",{token:t,...x.payload},MAG_API,90000);
+   if(req!==seq||!sessionMatches(t)||screen!=="receipt")return;
+   if(deny(r)||r.stato==="ACCESSO_NEGATO"){clearMatching(t);login("Sessione terminata. La creazione e il DDT sono conservati per la ripresa.");return;}
+   if(r.ambiente!=="TEST"||r.versione!=="1.33")throw Error("Risposta non valida.");
+   if(r.ok&&r.stato==="REGISTRATO"&&r.idOperazione===x.payload.idOperazione&&r.codice===a.codice&&typeof r.idRicambio==="string"){
+     const fresh=await call("giacenzetest",{token:t});
+     if(req!==seq||!sessionMatches(t)||screen!=="receipt")return;
+     if(deny(fresh)){clearMatching(t);login("Sessione terminata. Riprendi la creazione dopo l’accesso.");return;}
+     const data=validate(fresh),part=data.ricambi.find(p=>p.id===r.idRicambio&&p.codice===a.codice&&p.marca===a.marca&&p.unita===a.unita);
+     if(!part)throw Error("Catalogo non aggiornato.");
+     restoreReceiptDraft(x.draft);receiptData=data;
+     fillSelect("receiptBrand",Array.from(new Set(data.ricambi.map(p=>p.marca))).sort((a,b)=>a.localeCompare(b,"it")).map(x=>[x,x]),"Tutte le marche",$("receiptBrand").value);
+     if(!receiptRows.some(p=>p.id===part.id)){
+       const ls=receiptPartLocs(part);receiptRows.push({id:part.id,codice:part.codice,qty:"1",loc:ls.length===1?ls[0].id:""});
+     }
+     dropReceiptCreation(x);receiptCreationPending=null;receiptCreationOpen=false;resetReceiptCreation();
+     renderReceiptRows();renderReceiptSearch();msg("receiptMsg","Ricambio creato e aggiunto al documento. Indica quantità e ubicazione prima di confermare il carico.","ok");
+   }else if(!r.ok&&["CODICE_ESISTENTE","DATI_NON_VALIDI","LIMITE_TEST"].includes(r.stato)){
+     dropReceiptCreation(x);receiptCreationPending=null;msg("receiptCreateInfo",r.messaggio,"warning");
+   }else msg("receiptCreateInfo",r.messaggio||"Esito non confermato. Verifica o ripeti lo stesso invio.","warning");
+ }catch(_){if(req===seq)msg("receiptCreateInfo","Risposta o catalogo non confermati. Il DDT è conservato: verifica o ripeti lo stesso invio.","warning");}
+ finally{if(req===seq){receiptSetBusy(false);renderReceiptSearch();updateReceipt();}}
+}
+$("receiptCreateOpen").onclick=openReceiptCreation;
+$("receiptCreateCancel").onclick=()=>{if(receiptBusy||receiptCreationPending)return;receiptCreationOpen=false;resetReceiptCreation();receiptCreationControls();renderReceiptSearch();updateReceipt();};
+$("receiptCreateCommit").onclick=commitReceiptCreation;
+$("receiptCreateCheck").onclick=()=>submitReceiptCreation(true);
+$("receiptCreateRetry").onclick=()=>submitReceiptCreation(false);
+for(const id of receiptCreationIds){$(id).oninput=()=>{if(id==="receiptNewCode")$(id).value=$(id).value.toUpperCase();updateReceiptCreation();};$(id).onchange=updateReceiptCreation;}
+
 
 // V1.32 — vendita documentale, con stati caricamento / bozza / invio pendente / esito.
 let saleUid="",saleData=null,saleRows=[],salePageNo=0,saleBusy=false,salePending=null,saleValidated="",saleTimer;
@@ -1209,7 +1353,7 @@ $("saleBack").onclick=()=>{
 $("saleHistory").onclick=()=>{if(saleBusy)return;clearSale();show("sale",false);loadHistory();};
 
 
-window.addEventListener("storage",e=>{if(e.key===KEY||e.key===null)sync();else if(screen==="transfer"&&txUid&&e.key===txStoreKey()&&!txBusy)loadTransfer();else if(screen==="receipt"&&receiptUid&&e.key===receiptStoreKey()&&!receiptBusy)loadReceipt(true);else if(screen==="sale"&&saleUid&&e.key===saleStoreKey()&&!saleBusy)loadSale(true);});window.addEventListener("focus",sync);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();});
+window.addEventListener("storage",e=>{if(e.key===KEY||e.key===null)sync();else if(screen==="transfer"&&txUid&&e.key===txStoreKey()&&!txBusy)loadTransfer();else if(screen==="receipt"&&receiptUid&&(e.key===receiptStoreKey()||e.key===receiptCreationKey())&&!receiptBusy)loadReceipt(true);else if(screen==="sale"&&saleUid&&e.key===saleStoreKey()&&!saleBusy)loadSale(true);});window.addEventListener("focus",sync);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();});
 setInterval(()=>{if(!document.hidden)sync();},1000);
 try{sessionStorage.setItem(KEY+":probe","1");sessionStorage.removeItem(KEY+":probe");}catch(_){storageOK=false;}
 const initial=readSession();if(initial)adoptSession(initial);else login();
