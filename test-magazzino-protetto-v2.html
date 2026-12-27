@@ -74,10 +74,13 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 @media(max-width:340px){.sale-fields{grid-template-columns:1fr}}
 .receipt-search-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.receipt-search-head h2{margin-bottom:0}.receipt-create-btn{color:#255b51;border-color:#a6c5b9;background:#edf5ee;white-space:nowrap;min-height:44px}.receipt-create-panel{margin-top:12px;padding:14px;border:1px solid #a6c5b9;border-radius:10px;background:#f4f8f6}.receipt-create-panel h2{color:#255b51}.receipt-create-panel .tx-actions button{min-width:0}
 @media(max-width:480px){.receipt-search-head{flex-wrap:wrap}.receipt-create-btn{font-size:14px}.receipt-create-panel{padding:10px}.receipt-create-panel .tx-actions{flex-direction:column}}
+.tile.ret,.ret-title{background:#5b5278}.ret-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.ret-plus{color:#245b37}.ret-minus{color:#a52329}.ret-edit label{display:block;font-weight:bold;font-size:14px;margin:12px 0 5px}
+.ret-edit textarea{font:inherit;width:100%;border:1px solid #9aabb7;border-radius:8px;background:#fff;color:var(--ink);padding:10px;min-height:70px;resize:vertical}.ret-confirm{background:#edf5ee;border:1px solid #c5ddca;padding:12px;border-radius:8px;margin-top:12px}.ret-confirm button{width:100%;margin-top:8px}.hist-kind.rettifica{background:#eee9f6;color:#51456c}
+@media(max-width:480px){.ret-summary{gap:5px}.ret-summary>div{padding:7px}.ret-summary b{font-size:17px}.ret-summary .sub{font-size:11px}}
 </style>
 </head>
 <body><main class="app">
-<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.33</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
+<header><div><div class="brand">ORVED 2000</div><div class="environment">MAGAZZINO · TEST V1.34</div></div><div class="head-user" id="account" hidden><span class="sub" id="who"></span><button id="logout" type="button">Esci</button></div></header>
 <div id="sessionMsg" class="notice" role="status" aria-live="polite">Verifica sessione…</div>
 <section class="card login" id="login" hidden>
 <h1>Accesso tecnico</h1><p class="sub">Usa la stessa email autorizzata per gli interventi.</p>
@@ -94,6 +97,7 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 <button class="tile red" id="openTransfer" type="button"><div class="glyph" aria-hidden="true">⇄</div><strong>Trasferisci ricambi</strong><span>Da un’ubicazione a un’altra</span></button>
 <button class="tile receipt" id="openReceipt" type="button" hidden><div class="glyph" aria-hidden="true">＋</div><strong>Carico da fornitore</strong><span>DDT e fatture · più ricambi</span></button>
 <button class="tile sale" id="openSale" type="button" hidden><div class="glyph" aria-hidden="true">−</div><strong>Vendita ricambi</strong><span>Uscita da magazzino centrale</span></button>
+<button class="tile ret" id="openRet" type="button" hidden><div class="glyph" aria-hidden="true">≋</div><strong>Rettifica inventariale</strong><span>Confronto giacenza e conteggio fisico</span></button>
 <button class="tile green" id="openHistory" type="button"><div class="glyph" aria-hidden="true">◷</div><strong>Storico movimenti</strong><span>Trasferimenti e ricambi utilizzati</span></button>
 <button class="tile amber" id="openReview" type="button"><div class="glyph" aria-hidden="true">☷</div><strong>Ricambi da valutare</strong><span>Ricambi segnalati nei rapportini</span></button>
 </div></section>
@@ -261,6 +265,26 @@ details{margin-top:10px;font-size:13px;color:var(--muted)}summary{cursor:pointer
 <div id="saleConfirm" class="card sale-confirm" hidden><h2>Conferma vendita</h2><p id="saleSummary"></p><p class="sub">Tutte le righe saranno registrate insieme. Il server ricontrolla le giacenze prima della scrittura.</p><button id="saleCommit" type="button" class="primary" disabled>Conferma vendita</button></div>
 </div>
 </section>
+<section id="ret" hidden>
+<div class="toolbar"><button id="retBack" type="button">‹ Magazzino</button><button id="retRefresh" type="button" hidden>Aggiorna giacenze</button></div>
+<div class="section-title ret-title"><div><h1>Rettifica inventariale</h1><div class="sub">Conteggio fisico · Amministratori</div></div></div>
+<div id="retMsg" class="notice" role="status" aria-live="polite" hidden></div>
+<div id="retPending" class="card pending-box" hidden><h2>Rettifica da confermare</h2><p id="retPendingInfo" class="sub"></p><p class="sub">La richiesta è conservata su questo browser. Verifica il registro o ripeti lo stesso invio.</p><div class="tx-actions"><button type="button" id="retCheck">Verifica movimento</button><button type="button" class="primary" id="retRetry">Ripeti lo stesso invio</button></div></div>
+<div id="retChoose" class="card tx-card" hidden>
+<div class="tx-grid"><div><label for="retQuery">Cerca ricambio</label><input id="retQuery" type="search" autocomplete="off" placeholder="Marca, descrizione o codice"></div><div><label for="retBrand">Marca</label><select id="retBrand"></select></div></div>
+<p class="sub" id="retCount" aria-live="polite" style="margin-top:8px"></p><div id="retList" class="tx-results"></div>
+<div id="retPaging" class="paging" hidden><button type="button" id="retPrev">‹ Indietro</button><span id="retPage" class="sub"></span><button type="button" id="retNext">Avanti ›</button></div></div>
+<div id="retEdit" class="card ret-edit" hidden>
+<div class="tx-selected"><div><h2 id="retPartName"></h2><p id="retPartCode" class="part-code"></p></div><button id="retChange" type="button">Cambia</button></div>
+<label for="retLoc">Ubicazione da verificare</label><select id="retLoc"></select>
+<label for="retQty">Quantità fisica rilevata (<span id="retUnit"></span>)</label><input id="retQty" type="text" inputmode="decimal" autocomplete="off" placeholder="Inserisci il totale contato">
+<div class="tx-summary ret-summary" aria-live="polite"><div><span class="sub">Registrata</span><b id="retBefore">—</b></div><div><span class="sub">Rilevata</span><b id="retAfter">—</b></div><div><span class="sub">Differenza</span><b id="retDelta">—</b></div></div>
+<label for="retReason">Motivazione (obbligatoria)</label><textarea id="retReason" maxlength="300" rows="2" placeholder="Es. differenza riscontrata durante l’inventario"></textarea>
+<div id="retValidation" class="notice warning" role="status" aria-live="polite" hidden></div>
+<div id="retConfirm" class="ret-confirm" hidden><h2>Conferma rettifica</h2><p id="retSummary"></p><p class="sub">Il server verifica nuovamente la giacenza prima di registrare il movimento.</p><button class="primary" id="retCommit" type="button" disabled>Conferma rettifica</button></div>
+</div>
+<div id="retDone" class="card" hidden><h2>Rettifica completata</h2><p class="sub" id="retDoneInfo"></p><div class="tx-actions"><button type="button" class="primary" id="retNew">Nuova rettifica</button><button type="button" id="retHistory">Consulta storico</button></div></div>
+</section>
 </main>
 <script>
 (function(){
@@ -286,11 +310,11 @@ function deny(r){return r&&r.ok===false&&typeof r.errore==="string"&&r.errore.in
 function clearStock(){
  data=null;locMap=new Map();page=0;show("stockData",false);$("list").textContent="";$("last").textContent="";$("alerts").textContent="";$("q").value="";$("brand").textContent="";$("location").textContent="";$("positive").checked=false;
 }
-function login(reason){seq++;authSerial++;authBusy=false;authenticated=false;token="";role="";busy=false;screen="login";clearStock();clearTransfer();clearHistory();clearReview();clearReceipt();clearSale();$("logout").disabled=false;show("sale",false);show("openSale",false);show("receipt",false);show("openReceipt",false);show("account",false);show("home",false);show("stock",false);show("transfer",false);show("history",false);show("review",false);show("login",true);$("who").textContent="";$("otp").value="";$("send").disabled=$("verify").disabled=!storageOK;msg("sessionMsg",reason||(!storageOK?"Memoria di sessione non disponibile. Apri la sezione nello stesso browser dell’App.":""),reason||!storageOK?"error":"");}
-function home(r){authenticated=true;role=r.ruolo||"";show("openReceipt",role==="Amministratore");show("openSale",role==="Amministratore");show("receipt",false);show("sale",false);lastCheck=Date.now();retryAt=0;screen="home";show("login",false);show("account",true);show("home",true);show("stock",false);show("transfer",false);show("history",false);show("review",false);$("who").textContent=[r.nome,r.ruolo].filter(Boolean).join(" · ");msg("sessionMsg","");}
+function login(reason){seq++;authSerial++;authBusy=false;authenticated=false;token="";role="";busy=false;screen="login";clearStock();clearTransfer();clearHistory();clearReview();clearReceipt();clearSale();clearRet();$("logout").disabled=false;show("sale",false);show("openSale",false);show("ret",false);show("openRet",false);show("receipt",false);show("openReceipt",false);show("account",false);show("home",false);show("stock",false);show("transfer",false);show("history",false);show("review",false);show("login",true);$("who").textContent="";$("otp").value="";$("send").disabled=$("verify").disabled=!storageOK;msg("sessionMsg",reason||(!storageOK?"Memoria di sessione non disponibile. Apri la sezione nello stesso browser dell’App.":""),reason||!storageOK?"error":"");}
+function home(r){authenticated=true;role=r.ruolo||"";show("openReceipt",role==="Amministratore");show("openSale",role==="Amministratore");show("openRet",role==="Amministratore");show("receipt",false);show("sale",false);show("ret",false);lastCheck=Date.now();retryAt=0;screen="home";show("login",false);show("account",true);show("home",true);show("stock",false);show("transfer",false);show("history",false);show("review",false);$("who").textContent=[r.nome,r.ruolo].filter(Boolean).join(" · ");msg("sessionMsg","");}
 function sessionMatches(t){const s=readSession();return !!s&&s.token===t;}
 async function adoptSession(existing){
- const t=existing.token,req=++authSerial;retryAt=Date.now()+15000;authBusy=true;seq++;authenticated=false;role="";clearStock();clearTransfer();clearHistory();clearReview();clearReceipt();clearSale();$("logout").disabled=false;show("sale",false);show("openSale",false);show("receipt",false);show("openReceipt",false);show("stock",false);show("transfer",false);show("history",false);show("review",false);show("home",false);show("account",false);show("login",false);msg("sessionMsg","Verifica della sessione…");token=t;
+ const t=existing.token,req=++authSerial;retryAt=Date.now()+15000;authBusy=true;seq++;authenticated=false;role="";clearStock();clearTransfer();clearHistory();clearReview();clearReceipt();clearSale();clearRet();$("logout").disabled=false;show("sale",false);show("openSale",false);show("ret",false);show("openRet",false);show("receipt",false);show("openReceipt",false);show("stock",false);show("transfer",false);show("history",false);show("review",false);show("home",false);show("account",false);show("login",false);msg("sessionMsg","Verifica della sessione…");token=t;
  try{const r=await call("verificasessione",{token:t});if(req!==authSerial||!sessionMatches(t))return;
    if(!r.ok){clearMatching(t);login("Sessione non valida o scaduta. Effettua nuovamente l’accesso.");return;}home(r);
  }catch(_){if(req===authSerial)login("Verifica della sessione non riuscita. Attendi e riprova.");}finally{if(req===authSerial)authBusy=false;}
@@ -308,8 +332,12 @@ async function sync(){
      if(!r.ok){clearMatching(t);login("Accesso revocato o sessione scaduta.");}else{
        lastCheck=Date.now();
        if(typeof r.ruolo==="string"){
-         role=r.ruolo;show("openReceipt",role==="Amministratore");show("openSale",role==="Amministratore");
+         role=r.ruolo;show("openReceipt",role==="Amministratore");show("openSale",role==="Amministratore");show("openRet",role==="Amministratore");
          $("who").textContent=[r.nome,r.ruolo].filter(Boolean).join(" · ");
+         if(screen==="ret"&&role!=="Amministratore"){
+           seq++;clearRet();$("logout").disabled=false;screen="home";show("ret",false);show("home",true);
+           msg("sessionMsg","Permessi variati. La rettifica è riservata agli amministratori.","warning");
+         }
          if(screen==="sale"&&role!=="Amministratore"){
            seq++;clearSale();$("logout").disabled=false;screen="home";show("sale",false);show("home",true);
            msg("sessionMsg","Permessi variati. La vendita è riservata agli amministratori.","warning");
@@ -513,18 +541,19 @@ function verifyHistory(r){
 function renderHistory(){
  if(!histData||screen!=="history"||!current())return;
  const query=norm($("histQuery").value).split(/\s+/).filter(Boolean),type=$("histType").value,loc=$("histLoc").value;
- const matches=histData.movimenti.filter(m=>(!type||m.tipo===type)&&(!loc||m.origine===loc||m.destinazione===loc)&&query.every(w=>norm([m.codice,m.marca,m.descrizione,m.riferimento,m.operatore,m.nomeOperatore,m.fornitore,m.cliente,m.tipoDocumento,m.dataDocumento,m.nota,m.id].join(" ")).includes(w)));
+ const matches=histData.movimenti.filter(m=>(!type||m.tipo===type)&&(!loc||m.origine===loc||m.destinazione===loc)&&query.every(w=>norm([m.codice,m.marca,m.descrizione,m.riferimento,m.operatore,m.nomeOperatore,m.fornitore,m.cliente,m.tipoDocumento,m.dataDocumento,m.nota,m.motivo,m.id].join(" ")).includes(w)));
  const pages=Math.max(1,Math.ceil(matches.length/PAGE_SIZE));histPage=Math.max(0,Math.min(histPage,pages-1));
  $("histCount").textContent=matches.length+" di "+histData.movimenti.length+" "+(histData.movimenti.length===1?"movimento":"movimenti");$("histList").textContent="";
  if(!matches.length)$("histList").appendChild(create("div","empty","Nessun movimento con questi filtri."));
  for(const m of matches.slice(histPage*PAGE_SIZE,(histPage+1)*PAGE_SIZE)){
    const card=create("article","result"),head=create("div","hist-top"),top=create("div","result-top"),left=create("div"),right=create("div","qty");
-   head.appendChild(create("span","hist-kind"+(m.tipo==="CONSUMO_INTERVENTO"?" consumo":m.tipo==="TRASFERIMENTO"?" trasferimento":m.tipo==="CARICO"?" carico":m.tipo==="VENDITA"?" vendita":""),histLabel(m.tipo)));head.appendChild(create("span","hist-date",m.dataOra));card.appendChild(head);
+   head.appendChild(create("span","hist-kind"+(m.tipo==="CONSUMO_INTERVENTO"?" consumo":m.tipo==="TRASFERIMENTO"?" trasferimento":m.tipo==="CARICO"?" carico":m.tipo==="VENDITA"?" vendita":m.tipo==="RETTIFICA"?" rettifica":""),histLabel(m.tipo)));head.appendChild(create("span","hist-date",m.dataOra));card.appendChild(head);
    left.appendChild(create("div","part-desc",[m.marca,m.descrizione].filter(Boolean).join(" — ")||m.codice));left.appendChild(create("div","part-code",m.codice));
-   right.appendChild(create("strong","",number(m.quantita)));right.appendChild(create("small","",m.unita||"Unità non indicata"));top.appendChild(left);top.appendChild(right);card.appendChild(top);
+   right.appendChild(create("strong","",Number.isFinite(m.rettificaDelta)?(m.rettificaDelta>0?"+":"")+number(m.rettificaDelta):number(m.quantita)));right.appendChild(create("small","",m.unita||"Unità non indicata"));top.appendChild(left);top.appendChild(right);card.appendChild(top);
    if(m.unitaDaAnagrafica)card.appendChild(create("div","sub","Unità da anagrafica"));
-   card.appendChild(create("div","hist-route",(m.origine||(m.tipo==="CARICO"?"Fornitore":"—"))+" → "+(m.destinazione||(m.tipo==="CONSUMO_INTERVENTO"?"Intervento":m.tipo==="VENDITA"?"Cliente":"—"))));
-   const meta=create("div","hist-meta");if(m.cliente)meta.appendChild(create("span","","Cliente: "+m.cliente));if(m.fornitore)meta.appendChild(create("span","","Fornitore: "+m.fornitore));if(m.riferimento)meta.appendChild(create("span","",(m.tipoDocumento||"Rif.")+": "+m.riferimento+(m.dataDocumento?" · "+reviewDate(m.dataDocumento):"")));if(m.operatore)meta.appendChild(create("span","","Operatore: "+reviewUserName(m.nomeOperatore,m.operatore)));if(m.nota)meta.appendChild(create("span","","Nota: "+m.nota));if(meta.children.length)card.appendChild(meta);
+   if(m.tipo==="RETTIFICA"&&Number.isFinite(m.rettificaPrima)&&Number.isFinite(m.rettificaDopo))card.appendChild(create("div","hist-route",(m.origine||m.destinazione)+" · Giacenza "+number(m.rettificaPrima)+" → "+number(m.rettificaDopo)+" "+m.unita));
+   else card.appendChild(create("div","hist-route",(m.origine||(m.tipo==="CARICO"?"Fornitore":"—"))+" → "+(m.destinazione||(m.tipo==="CONSUMO_INTERVENTO"?"Intervento":m.tipo==="VENDITA"?"Cliente":"—"))));
+   const meta=create("div","hist-meta");if(m.cliente)meta.appendChild(create("span","","Cliente: "+m.cliente));if(m.fornitore)meta.appendChild(create("span","","Fornitore: "+m.fornitore));if(m.riferimento)meta.appendChild(create("span","",(m.tipoDocumento||"Rif.")+": "+m.riferimento+(m.dataDocumento?" · "+reviewDate(m.dataDocumento):"")));if(m.operatore)meta.appendChild(create("span","","Operatore: "+reviewUserName(m.nomeOperatore,m.operatore)));if(m.nota)meta.appendChild(create("span","","Nota: "+m.nota));if(m.motivo)meta.appendChild(create("span","","Motivazione: "+m.motivo));if(meta.children.length)card.appendChild(meta);
    $("histList").appendChild(card);
  }
  show("histPaging",pages>1);$("histPage").textContent=(histPage+1)+" / "+pages;$("histPrev").disabled=histPage===0;$("histNext").disabled=histPage===pages-1;
@@ -536,7 +565,7 @@ async function loadHistory(){
  const r=await call("storicomovimentimagazzinotest",{token:t},MAG_API,45000);if(req!==seq||!sessionMatches(t)||screen!=="history")return;
  if(deny(r)||r.stato==="ACCESSO_NEGATO"){clearMatching(t);login("Sessione terminata. Accedi nuovamente.");return;}
  histData=verifyHistory(r);histData.movimenti.sort((a,b)=>b.istante-a.istante||b.riga-a.riga);
- const types=Array.from(new Set(["VENDITA","CARICO",...r.movimenti.map(m=>m.tipo)])).sort((a,b)=>histLabel(a).localeCompare(histLabel(b),"it"));
+ const types=Array.from(new Set(["VENDITA","CARICO","RETTIFICA",...r.movimenti.map(m=>m.tipo)])).sort((a,b)=>histLabel(a).localeCompare(histLabel(b),"it"));
  const locs=Array.from(new Set(r.movimenti.reduce((out,m)=>{if(m.origine)out.push(m.origine);if(m.destinazione)out.push(m.destinazione);return out;},[]))).sort((a,b)=>a.localeCompare(b,"it"));
  fillSelect("histType",types.map(x=>[x,histLabel(x)]),"Tutti i tipi",keepType);fillSelect("histLoc",locs.map(x=>[x,x]),"Tutte le ubicazioni",keepLoc);
  const a=r.anomalie;msg("histAlerts",a.length?(a.length===1?"1 riga storica da verificare, esclusa dai risultati.":a.length+" righe storiche da verificare, escluse dai risultati.")+" "+a.slice(0,5).map(x=>"Riga "+x.riga+": "+x.motivo).join(" ")+(a.length>5?" Altre righe da verificare nel registro.":""):"","warning");
@@ -1353,7 +1382,188 @@ $("saleBack").onclick=()=>{
 $("saleHistory").onclick=()=>{if(saleBusy)return;clearSale();show("sale",false);loadHistory();};
 
 
-window.addEventListener("storage",e=>{if(e.key===KEY||e.key===null)sync();else if(screen==="transfer"&&txUid&&e.key===txStoreKey()&&!txBusy)loadTransfer();else if(screen==="receipt"&&receiptUid&&(e.key===receiptStoreKey()||e.key===receiptCreationKey())&&!receiptBusy)loadReceipt(true);else if(screen==="sale"&&saleUid&&e.key===saleStoreKey()&&!saleBusy)loadSale(true);});window.addEventListener("focus",sync);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();});
+// V1.34 — inventario: quantità fisica assoluta di un ricambio in una ubicazione.
+let retUid="",retData=null,retPart=null,retPageNo=0,retBusy=false,retPending=null,retValidated="",retTimer,retDraft=null;
+const retStoreKey=()=>"ORVED_MAG_RETTIFICA_PENDING_TEST_V134:"+retUid;
+const retFields=["retQuery","retBrand","retLoc","retQty","retReason"];
+function retResetSelection(){
+ retPart=null;retValidated="";$("retLoc").textContent="";$("retQty").value="";$("retReason").value="";$("retPartName").textContent="";$("retPartCode").textContent="";
+ for(const id of ["retBefore","retAfter","retDelta","retUnit"])$(id).textContent="";
+ show("retEdit",false);show("retConfirm",false);$("retCommit").disabled=true;msg("retValidation","");
+}
+function clearRet(){
+ clearTimeout(retTimer);retUid="";retData=null;retPageNo=0;retBusy=false;retPending=null;retDraft=null;retResetSelection();
+ for(const id of ["retChoose","retPending","retDone","retRefresh","retPaging"])show(id,false);
+ for(const id of ["retList","retPendingInfo","retDoneInfo","retCount","retPage","retBrand"])$(id).textContent="";
+ $("retQuery").value="";
+ for(const id of ["retBack","retRefresh","retCheck","retRetry","retNew","retHistory","retChange",...retFields])$(id).disabled=false;
+ msg("retMsg","");
+}
+function retSetBusy(b){
+ retBusy=b;
+ for(const id of ["retBack","retRefresh","retCheck","retRetry","retNew","retHistory","retChange",...retFields])$(id).disabled=b;
+ $("logout").disabled=b;$("retCommit").disabled=b||!retValidated;
+}
+function retTicks(v,unit){
+ if(typeof v!=="number"||!Number.isFinite(v)||v<0||v>1e9||(/^pezz[oi]$/i.test(unit)&&!Number.isSafeInteger(v)))return null;
+ const n=Math.round(v*1e6);return Number.isSafeInteger(n)&&Math.abs(v-n/1e6)<=Math.max(1e-10,Number.EPSILON*4*Math.abs(v))?n:null;
+}
+function retDelta(d){return (retTicks(Number(d.rilevata),d.unita)-retTicks(d.prima,d.unita))/1e6;}
+function retPayloadOK(d){
+ return d&&saleText(d.idRicambio,120)&&saleText(d.codice,120)&&saleText(d.unita,40)&&/^[A-Z0-9_-]{1,60}$/.test(d.ubicazione)&&
+  typeof d.rilevata==="string"&&/^\d{1,10}(?:\.\d{1,6})?$/.test(d.rilevata)&&saleText(d.motivo,300)&&
+  retTicks(d.prima,d.unita)!==null&&retTicks(Number(d.rilevata),d.unita)!==null&&retDelta(d)!==0;
+}
+function retReadPending(){
+ const raw=localStorage.getItem(retStoreKey());if(raw===null)return null;
+ const x=JSON.parse(raw);
+ if(!x||!x.payload||! /^[a-f0-9]{32}$/.test(x.payload.idOperazione)||typeof x.payload.documento!=="string"||!retPayloadOK(JSON.parse(x.payload.documento)))throw Error("Memoria rettifica non leggibile.");
+ return x;
+}
+function retPersist(x){
+ localStorage.setItem(retStoreKey(),JSON.stringify(x));const read=retReadPending();
+ if(!read||read.payload.idOperazione!==x.payload.idOperazione||read.payload.documento!==x.payload.documento)throw Error("Conservazione non confermata.");
+}
+function retDrop(x){
+ const read=retReadPending();if(read&&read.payload.idOperazione===x.payload.idOperazione&&read.payload.documento===x.payload.documento)localStorage.removeItem(retStoreKey());
+}
+function retSummary(d){
+ const delta=retDelta(d);return d.codice+" · "+d.ubicazione+" · "+number(d.prima)+" → "+number(Number(d.rilevata))+" "+d.unita+" ("+(delta>0?"+":"")+number(delta)+")";
+}
+function retShowPending(){
+ const d=JSON.parse(retPending.payload.documento);
+ show("retChoose",false);show("retEdit",false);show("retDone",false);show("retRefresh",false);show("retPending",true);
+ $("retPendingInfo").textContent=retSummary(d)+" · "+d.motivo;
+}
+function retLocOK(l){return activeLoc(l)&&["MAGAZZINO","FURGONE"].includes(String(l.tipo||"").toUpperCase())&&/^[A-Z0-9_-]{1,60}$/.test(l.id);}
+function retPartOK(p){return p&&saleText(p.id,120)&&saleText(p.codice,120)&&saleText(p.unita,40)&&retData.ricambi.filter(x=>x.id===p.id||norm(x.codice)===norm(p.codice)).length===1;}
+function retLocs(p){
+ return retData.ubicazioni.filter(l=>{
+  if(!retLocOK(l))return false;
+  const g=p.giacenze.filter(x=>x.ubicazione===l.id);return g.length===0||(g.length===1&&!g[0].idDaAllineare&&retTicks(g[0].quantita,p.unita)!==null);
+ });
+}
+function retDraftFrom(d){return {id:d.idRicambio,codice:d.codice,loc:d.ubicazione,motivo:d.motivo};}
+function retCurrentDraft(){return retPart?{id:retPart.id,codice:retPart.codice,loc:$("retLoc").value,motivo:$("retReason").value}:null;}
+async function loadRet(preserve=false){
+ if(!current()||role!=="Amministratore"||busy||txBusy||receiptBusy||saleBusy||retBusy)return;
+ const draft=preserve?(retCurrentDraft()||retDraft):null;
+ if(!preserve)clearRet();
+ retData=null;retResetSelection();screen="ret";show("home",false);show("ret",true);show("retChoose",false);show("retDone",false);show("retRefresh",false);retSetBusy(true);
+ const t=token,req=++seq;msg("retMsg","Verifica amministratore e giacenze…");
+ try{
+  const i=await call("identitatecnicomagazzinotest",{token:t});if(req!==seq||!sessionMatches(t)||screen!=="ret")return;
+  if(deny(i)){clearMatching(t);login("Sessione terminata. Accedi nuovamente.");return;}
+  if(!i.ok||i.ambiente!=="TEST"||i.versione!=="1.26"||i.ruolo!=="Amministratore"||!/^[A-Za-z0-9._:-]{1,100}$/.test(i.uid||"")){msg("retMsg","Rettifica riservata agli amministratori.","error");return;}
+  retUid=i.uid;const probe=retStoreKey()+":probe";localStorage.setItem(probe,"1");localStorage.removeItem(probe);
+  retPending=retReadPending();
+  if(retPending){retShowPending();msg("retMsg","Rettifica in attesa di riscontro. Verificala prima di eseguirne un’altra.","warning");return;}
+  const r=await call("giacenzetest",{token:t});if(req!==seq||!sessionMatches(t)||screen!=="ret")return;
+  if(deny(r)){clearMatching(t);login("Sessione terminata. Accedi nuovamente.");return;}
+  retData=validate(r);retDraft=null;
+  fillSelect("retBrand",Array.from(new Set(r.ricambi.map(p=>p.marca))).sort((a,b)=>a.localeCompare(b,"it")).map(x=>[x,x]),"Tutte le marche",$("retBrand").value);
+  show("retChoose",true);show("retRefresh",true);show("retPending",false);lastCheck=Date.now();msg("retMsg","");
+  renderRetSearch();
+  if(draft){
+   const p=r.ricambi.find(x=>x.id===draft.id&&x.codice===draft.codice);
+   if(p&&retPartOK(p)&&retLocs(p).length){selectRetPart(p,draft.loc);$("retReason").value=draft.motivo;msg("retMsg","Giacenze aggiornate. Reinserisci la quantità fisica rilevata e verifica la differenza.","warning");}
+  }
+ }catch(_){if(req===seq){retDraft=draft;msg("retMsg","Impossibile caricare le giacenze o leggere la richiesta conservata. Nessun movimento inviato.","error");show("retRefresh",true);}}
+ finally{if(req===seq){retSetBusy(false);updateRet();if(retData&&!retPending&&!$("retChoose").hidden)renderRetSearch();}}
+}
+function renderRetSearch(){
+ if(!retData||screen!=="ret"||retPending)return;
+ const q=norm($("retQuery").value).split(/\s+/).filter(Boolean),brand=$("retBrand").value;
+ const matches=retData.ricambi.filter(p=>(!brand||p.marca===brand)&&q.every(w=>norm([p.marca,p.descrizione,p.codice].join(" ")).includes(w)));
+ const pages=Math.max(1,Math.ceil(matches.length/PAGE_SIZE));retPageNo=Math.max(0,Math.min(pages-1,retPageNo));$("retCount").textContent=matches.length+(matches.length===1?" ricambio":" ricambi");$("retList").textContent="";
+ for(const p of matches.slice(retPageNo*PAGE_SIZE,(retPageNo+1)*PAGE_SIZE)){
+  const b=create("button","tx-result"),left=create("div"),ok=retPartOK(p)&&retLocs(p).length>0;
+  b.type="button";left.appendChild(create("strong","",p.marca+" — "+p.descrizione));
+  left.appendChild(create("small","",p.codice+" · Totale registrato: "+number(p.totale)+" "+p.unita));
+  b.appendChild(left);b.appendChild(create("span","",ok?"Seleziona":"Da verificare"));b.disabled=!ok||retBusy;
+  b.onclick=()=>{if(current()&&role==="Amministratore"&&!retBusy&&!retPending&&ok)selectRetPart(p);};$("retList").appendChild(b);
+ }
+ if(!matches.length)$("retList").appendChild(create("p","sub","Nessun ricambio con questi filtri."));
+ show("retPaging",pages>1);$("retPage").textContent=(retPageNo+1)+" / "+pages;$("retPrev").disabled=retPageNo===0;$("retNext").disabled=retPageNo>=pages-1;
+}
+function selectRetPart(p,desired=""){
+ if(!retPartOK(p))return;
+ const ls=retLocs(p);if(!ls.length)return;
+ retResetSelection();retPart=p;show("retChoose",false);show("retEdit",true);
+ $("retPartName").textContent=p.marca+" — "+p.descrizione;$("retPartCode").textContent=p.codice;$("retUnit").textContent=p.unita;
+ opt($("retLoc"),"","Scegli ubicazione");
+ for(const l of ls){const g=p.giacenze.find(x=>x.ubicazione===l.id);opt($("retLoc"),l.id,txLabel(l)+" · "+(g?number(g.quantita):"0 (non registrata)")+" "+p.unita);}
+ const registered=ls.filter(l=>p.giacenze.some(g=>g.ubicazione===l.id&&g.quantita>0));
+ $("retLoc").value=ls.some(l=>l.id===desired)?desired:registered.length===1?registered[0].id:ls.length===1?ls[0].id:"";
+ updateRet();
+}
+function retCurrent(){
+ if(!retPart||!retData||!retPartOK(retPart))return null;
+ const l=retLocs(retPart).find(l=>l.id===$("retLoc").value);if(!l)return null;
+ const gs=retPart.giacenze.filter(g=>g.ubicazione===l.id);return {l,prima:gs.length?gs[0].quantita:0,recorded:!!gs.length};
+}
+function retPayload(){
+ const c=retCurrent();if(!c)return null;
+ const d={idRicambio:retPart.id,codice:retPart.codice,unita:retPart.unita,ubicazione:c.l.id,prima:c.prima,
+  rilevata:$("retQty").value.trim().replace(",","."),motivo:$("retReason").value.trim()};
+ if(!retPayloadOK(d))return null;
+ // Coerente con la regola del magazzino centrale a ubicazione unica.
+ if(String(c.l.tipo).toUpperCase()==="MAGAZZINO"&&retDelta(d)>0&&retPart.giacenze.some(g=>g.ubicazione!==c.l.id&&g.quantita>0&&
+   !retData.ubicazioni.some(l=>l.id===g.ubicazione&&retLocOK(l)&&String(l.tipo).toUpperCase()==="FURGONE")))return null;
+ return d;
+}
+function updateRet(){
+ retValidated="";$("retCommit").disabled=true;show("retConfirm",false);
+ if(screen!=="ret"||retPending||!retPart||$("retEdit").hidden)return;
+ const c=retCurrent(),q=$("retQty").value.trim().replace(",","."),n=Number(q),valid=c&&/^\d{1,10}(?:\.\d{1,6})?$/.test(q)&&retTicks(n,retPart.unita)!==null;
+ const diff=valid?(retTicks(n,retPart.unita)-retTicks(c.prima,retPart.unita))/1e6:null;
+ $("retBefore").textContent=c?number(c.prima):"—";$("retAfter").textContent=valid?number(n):"—";$("retDelta").textContent=diff===null?"—":(diff>0?"+":"")+number(diff);
+ $("retDelta").className=diff>0?"ret-plus":diff<0?"ret-minus":"";
+ const d=retPayload();
+ msg("retValidation",d?"":!c?"Seleziona un’ubicazione.":!q?"":!valid?"Quantità non valida. Inserisci un valore non negativo (pezzi interi, altre unità fino a 6 decimali).":diff===0?"Nessuna differenza: non è necessaria una rettifica.":!saleText($("retReason").value.trim(),300)?"Inserisci la motivazione.":"Verifica le altre ubicazioni: una rettifica positiva non può creare una seconda giacenza centrale.","warning");
+ if(!d)return;
+ $("retSummary").textContent=retSummary(d);show("retConfirm",true);
+ if(!retBusy&&role==="Amministratore"&&retUid){retValidated=JSON.stringify(d);$("retCommit").disabled=false;}
+}
+async function retCommit(){
+ if(!current()||role!=="Amministratore"||retBusy||retPending||!retUid)return;
+ const d=retPayload();if(!d||JSON.stringify(d)!==retValidated)return;
+ try{
+  const prior=retReadPending();if(prior){retPending=prior;retShowPending();msg("retMsg","Esiste una rettifica in attesa di riscontro.","warning");return;}
+  const x={payload:{idOperazione:newOperationId(),documento:JSON.stringify(d)}};retPersist(x);retPending=x;retShowPending();await retSubmit(false);
+ }catch(_){msg("retMsg","Impossibile conservare la richiesta. Nessun nuovo invio avviato.","error");}
+}
+async function retSubmit(check){
+ if(!current()||role!=="Amministratore"||retBusy||!retPending||!retUid)return;
+ const x=retPending,t=token,req=++seq;retSetBusy(true);msg("retMsg",check?"Verifica del registro…":"Registrazione della rettifica…");
+ try{
+  const r=await call(check?"verificastatorettificatest":"rettificagiacenzatest",{token:t,...x.payload},MAG_API,90000);
+  if(req!==seq||!sessionMatches(t)||screen!=="ret")return;
+  if(deny(r)||r.stato==="ACCESSO_NEGATO"){clearMatching(t);login("Sessione terminata. Dopo il login verifica la rettifica in attesa.");return;}
+  if(r.ambiente!=="TEST"||r.versione!=="1.34")throw Error("Risposta non valida.");
+  const d=JSON.parse(x.payload.documento);
+  if(r.ok&&r.stato==="REGISTRATO"&&r.idOperazione===x.payload.idOperazione&&r.idMovimento==="MOV-RETT-TEST-"+x.payload.idOperazione&&r.prima===d.prima&&r.dopo===Number(d.rilevata)&&r.delta===retDelta(d)){
+   retDrop(x);retPending=null;retResetSelection();retData=null;retDraft=null;show("retPending",false);show("retDone",true);show("retRefresh",false);
+   $("retDoneInfo").textContent=retSummary(d);msg("retMsg",r.messaggio,"ok");
+  }else if(!check&&!r.ok&&r.stato==="RIFIUTATO"){
+   retDrop(x);retPending=null;retDraft=retDraftFrom(d);retResetSelection();retData=null;show("retPending",false);show("retRefresh",true);
+   msg("retMsg",r.messaggio+" Aggiorna le giacenze prima di una nuova conferma.","warning");
+  }else msg("retMsg",r.messaggio||"Esito non confermato. Verifica o ripeti lo stesso invio.","warning");
+ }catch(_){if(req===seq)msg("retMsg","Risposta non confermata. Non creare una nuova rettifica: verifica o ripeti questa richiesta.","warning");}
+ finally{if(req===seq){retSetBusy(false);updateRet();}}
+}
+$("openRet").onclick=()=>loadRet();$("retNew").onclick=()=>loadRet();$("retRefresh").onclick=()=>loadRet(true);
+$("retQuery").oninput=()=>{clearTimeout(retTimer);retTimer=setTimeout(()=>{retPageNo=0;renderRetSearch();},100);};
+$("retBrand").onchange=()=>{retPageNo=0;renderRetSearch();};
+$("retPrev").onclick=()=>{retPageNo--;renderRetSearch();};$("retNext").onclick=()=>{retPageNo++;renderRetSearch();};
+$("retLoc").onchange=()=>{$("retQty").value="";updateRet();};
+$("retQty").oninput=updateRet;$("retReason").oninput=updateRet;
+$("retCommit").onclick=retCommit;$("retCheck").onclick=()=>retSubmit(true);$("retRetry").onclick=()=>retSubmit(false);
+$("retChange").onclick=()=>{if(retBusy||retPending)return;retResetSelection();show("retChoose",true);renderRetSearch();};
+$("retBack").onclick=()=>{if(retBusy)return;if(!retPending&&retPart&&($("retQty").value.trim()||$("retReason").value.trim())&&!window.confirm("Abbandonare il conteggio non registrato?"))return;seq++;clearRet();screen="home";show("ret",false);show("home",true);};
+$("retHistory").onclick=()=>{if(retBusy)return;clearRet();show("ret",false);loadHistory();};
+
+window.addEventListener("storage",e=>{if(e.key===KEY||e.key===null)sync();else if(screen==="transfer"&&txUid&&e.key===txStoreKey()&&!txBusy)loadTransfer();else if(screen==="receipt"&&receiptUid&&(e.key===receiptStoreKey()||e.key===receiptCreationKey())&&!receiptBusy)loadReceipt(true);else if(screen==="sale"&&saleUid&&e.key===saleStoreKey()&&!saleBusy)loadSale(true);else if(screen==="ret"&&retUid&&e.key===retStoreKey()&&!retBusy)loadRet(true);});window.addEventListener("focus",sync);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();});
 setInterval(()=>{if(!document.hidden)sync();},1000);
 try{sessionStorage.setItem(KEY+":probe","1");sessionStorage.removeItem(KEY+":probe");}catch(_){storageOK=false;}
 const initial=readSession();if(initial)adoptSession(initial);else login();
